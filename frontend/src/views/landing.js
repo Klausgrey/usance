@@ -126,7 +126,7 @@ function fill(root, { config, me }) {
     if (available) button.removeAttribute('aria-describedby');
     else button.setAttribute('aria-describedby', 'demo-note');
   }
-  for (const link of root.querySelectorAll('.land-own, .land-first')) link.setAttribute('href', me ? '/week' : '/setup');
+  for (const link of root.querySelectorAll('.land-own, .land-first')) link.setAttribute('href', me ? '/calendar' : '/setup');
   for (const link of root.querySelectorAll('.land-own, .land-first')) link.textContent = me ? 'Go to your week' : 'Use my own calendar';
 }
 

@@ -26,7 +26,15 @@
       "value": ""
     },
     {
-      "key": "monday",
+      "key": "from",
+      "value": ""
+    },
+    {
+      "key": "to",
+      "value": ""
+    },
+    {
+      "key": "due",
       "value": ""
     }
   ],
@@ -341,7 +349,59 @@
           ]
         },
         {
-          "name": "This week",
+          "name": "New payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"personId\": \"{{personId}}\",\n  \"amount\": \"1\",\n  \"dueAt\": \"{{due}}\"\n}"
+            },
+            "description": "Writes \"Pay Bola 1 USDC\" in your Payments calendar in Google, one hour from now. Nothing is paid until your wallet approves it."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('due', new Date(Date.now() + 3600000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const made = pm.response.json();",
+                  "if (made.id) pm.collectionVariables.set('paymentId', made.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My calendar",
           "request": {
             "method": "GET",
             "header": [
@@ -351,22 +411,26 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/week?start={{monday}}",
+              "raw": "{{baseUrl}}/api/calendar?from={{from}}&to={{to}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "week"
+                "calendar"
               ],
               "query": [
                 {
-                  "key": "start",
-                  "value": "{{monday}}"
+                  "key": "from",
+                  "value": "{{from}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{to}}"
                 }
               ]
             },
-            "description": "Reads your Payments calendar if the last read is a minute old. Remembers the first planned payment."
+            "description": "The next four weeks, from this Monday. Reads your Payments calendar if the last read is a minute old. Remembers the first planned payment."
           },
           "event": [
             {
@@ -385,7 +449,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));",
-                  "pm.collectionVariables.set('monday', d.toISOString());"
+                  "pm.collectionVariables.set('from', d.toISOString());",
+                  "d.setDate(d.getDate() + 28);",
+                  "pm.collectionVariables.set('to', d.toISOString());"
                 ]
               }
             }

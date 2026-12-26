@@ -11,13 +11,13 @@ import { landing } from './views/landing.js';
 import { goesOut } from './views/panel.js';
 import { setup } from './views/setup.js';
 import { broken, header, notFound, notice } from './views/shell.js';
-import { week } from './views/week.js';
+import { schedule } from './views/schedule.js';
 
 const routes = [
   { pattern: /^\/$/, view: landing, title: 'Usance: payments you write in your calendar' },
   { pattern: /^\/demo\/(?<id>[\w-]+)$/, view: demo, title: 'Test payment, Usance' },
   { pattern: /^\/setup$/, view: setup, title: 'Setup, Usance' },
-  { pattern: /^\/week$/, view: week, title: 'Your week, Usance' },
+  { pattern: /^\/(calendar|week)$/, view: schedule, title: 'Your calendar, Usance' },
   { pattern: /./, view: notFound, title: 'Page not found, Usance' },
 ];
 
@@ -56,7 +56,7 @@ async function show({ moved = false } = {}) {
   }
   if (moved && !signal.aborted) {
     window.scrollTo(0, 0);
-    main.focus({ preventScroll: true });
+    if (!main.contains(document.activeElement)) main.focus({ preventScroll: true }); // a screen can choose its own start
   }
 }
 

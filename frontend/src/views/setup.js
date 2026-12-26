@@ -75,8 +75,9 @@ const form = {
         <p class="quiet" id="address-help">Starts with G and has 56 characters. Ask them to send it to you.</p>
         <p class="problem" id="address-problem"></p></div>
       <button class="button">Save this person</button>
-      <div class="preview"><p class="quiet">How it looks in your calendar</p>
-        ${afternoon(html`<p class="slice-event"><strong id="event-title">Pay <span class="event-name"></span> 20 USDC</strong><span>${hourLabel(14)}</span></p>`)}</div>
+      <div class="preview"><p class="quiet">An example in your calendar</p>
+        ${afternoon(html`<p class="slice-event"><strong id="event-title">Pay <span class="event-name"></span> 20 USDC</strong><span>${hourLabel(14)}</span></p>`)}
+        <p class="slice-note">20 is only an example. You choose the amount, day and time for every payment.</p></div>
     </form>
     <div class="people-saved"></div>`,
   limit: (me) => html`<p>We won’t accept approvals that go over this in one week. It catches typing mistakes like 200 instead of 20.</p>
@@ -92,6 +93,7 @@ const form = {
 const peopleSaved = (people) => people.length > 0 && html`
   <h3>${people.length === 1 ? '1 person saved' : `${people.length} people saved`}</h3>
   <ul class="people">${people.map((p) => html`<li><strong>${p.name}</strong><span class="address">${p.address}</span>
+    <a href="/calendar?pay=${p.id}" data-key="pay-${p.id}" aria-label="New payment to ${p.name}">New payment</a>
     <button type="button" class="text-button" data-action="remove" data-id="${p.id}" data-key="remove-${p.id}" aria-label="Remove ${p.name}">Remove</button></li>`)}</ul>`;
 
 /** The end of setup. Blue and green pass over the yellow event once, the way a payment changes colour. */
@@ -99,9 +101,9 @@ const readyEvent = (title) => afternoon(html`<p class="slice-event"><strong>${ti
   <p class="slice-event slice-approved" aria-hidden="true"><strong>${title}</strong><span>Approved</span></p>
   <p class="slice-event slice-paid" aria-hidden="true"><strong>${title}</strong><span>Paid</span></p>`);
 
-const ready = (name) => html`<div><h2>You’re ready</h2>
-    <p>Add “Pay ${name} 20 USDC” to your Payments calendar, at the time you want it paid. It shows up in your week, and you approve it there.</p>
-    <p class="form-end"><a class="button" href="/week" data-key="to-week">Go to your week</a>
+const ready = ({ id, name }) => html`<div><h2>You’re ready</h2>
+    <p>Make a new payment and choose how much to send and when. You can also write it in Google Calendar, like “Pay ${name} 20 USDC”, with any amount.</p>
+    <p class="form-end"><a class="button" href="/calendar?pay=${id}" data-key="to-calendar">New payment</a>
       <a class="button button-plain" href="${calendarUrl}" target="_blank" rel="noopener" data-key="to-google">Open Google Calendar</a></p></div>
   ${readyEvent(`Pay ${name} 20 USDC`)}`;
 
@@ -164,7 +166,7 @@ export function setup(root, { config, me: signedIn, signal, updateMe, query }) {
     }
 
     const isReady = isDone.google(me) && isDone.wallet(me) && isDone.people(me);
-    paint(end, isReady && ready(me.people[0].name));
+    paint(end, isReady && ready(me.people[0]));
     end.hidden = !isReady;
     if (isReady && wasReady === false) {
       announce('You’re ready to write your first payment.');

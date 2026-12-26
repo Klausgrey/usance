@@ -4,6 +4,12 @@ import { html } from '../lib/html.js';
 import { showAmount } from '../lib/money.js';
 import { attention, cross, onItsWay, tick, waiting } from './icons.js';
 
+/** The icon alone, for where there is no room for words. */
+export function statusIcon(payment) {
+  if (payment.changed) return attention;
+  return { planned: waiting, approved: tick, sending: onItsWay, paid: tick, not_paid: cross, missed: cross, cancelled: cross }[payment.status];
+}
+
 /** The state in words, with an icon. Colour only repeats it. `more` is left out where there is no room. */
 export function statusLine(payment) {
   const word = statusWord[payment.status];

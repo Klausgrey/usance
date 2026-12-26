@@ -108,3 +108,11 @@ Sentence case, short sentences, plain English, no crypto slang. Say what happens
 15. A tinted box behind an ordinary menu link
 
 The sources for the type and spacing rules are in the research report, "Type and spacing that look designed".
+
+## Calendar
+
+- `/calendar` is where payments are made and followed. Month first, week one press away, a list by day on a phone.
+- The side panel holds one dark button, "New payment", then a small month, the people you pay and the money left.
+- Pressing a day opens the same form with that day filled in. The amount is always typed, never suggested.
+- In the month a payment shows its icon, name and amount. The state in words is one press away, in the list on a phone, and read out by screen readers.
+- The layout follows a calendar people already know. The colours, icons and words are ours.

@@ -21,6 +21,7 @@ wording, in `frontend/src/lib/copy.js`.
 |---|---|---|
 | `signed_out` | | No session (status 401) |
 | `low_balance` | `balance`, `needed` | Contract error 10, or the check before approving |
+| `past` | | A new payment with a time that has gone |
 | `over_limit` | `left` | Over the weekly limit |
 | `payee_cannot_receive` | | Contract errors 13 and 6 |
 | `payee_missing` | | The payee's account doesn't exist |
@@ -96,7 +97,8 @@ wording, in `frontend/src/lib/copy.js`.
 | `PUT /me/limit` | `{ "amount" }` | Me |
 | `POST /people` | `{ "name", "address" }` | Me |
 | `DELETE /people/:id` | | Me |
-| `GET /week?start=` | | `{ "payments": [Payment], "rejected": [Rejected], "balance": "85", "limit": { "weekly": "200", "used": "45" } }`. `start` is Monday 00:00 in the visitor's time zone, `balance` is null with no wallet |
+| `GET /calendar?from=&to=` | | `{ "payments": [Payment], "rejected": [Rejected], "balance": "85", "limit": { "weekly": "200", "used": "45" } }`. Up to six weeks. `used` is for this week, `balance` is null with no wallet |
+| `POST /payments` | `{ "personId", "amount": "20", "dueAt" }` | 201 and a planned Payment. It writes "Pay Bola 20 USDC" in the Payments calendar in Google. The wallet still has to approve it |
 | `POST /payments/:id/approve/prepare` | | `{ "xdr", "networkPassphrase", "address" }`, where `address` is the wallet that must sign |
 | `POST /payments/:id/approve/submit` | `{ "signedXdr" }` | Payment |
 | `POST /payments/:id/cancel/prepare` | | `{ "xdr", "networkPassphrase", "address" }`, where `address` is the wallet that must sign |
@@ -105,7 +107,7 @@ wording, in `frontend/src/lib/copy.js`.
 | `GET /demo/:id` | | Payment |
 | `POST /demo/:id/approve` | | Payment |
 
-`GET /week` also reads the calendar when the last read is a minute old. Both approve requests check the event first.
+`GET /calendar` also reads the calendar when the last read is a minute old. Both approve requests check the event first.
 
 **Rejected** is a calendar event that can't be paid:
 `{ "id", "title", "startsAt", "reason": { "code" } }`. Codes: `title`, `unknown_person`

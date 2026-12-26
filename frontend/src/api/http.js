@@ -48,7 +48,9 @@ export async function connectWallet() {
 export const saveLimit = (amount) => request('PUT', '/me/limit', { amount });
 export const addPerson = (person) => request('POST', '/people', person);
 export const removePerson = (personId) => request('DELETE', `/people/${id(personId)}`);
-export const getWeek = (start) => request('GET', `/week?start=${id(start.toISOString())}`);
+export const getCalendar = (from, to) => request('GET', `/calendar?from=${id(from.toISOString())}&to=${id(to.toISOString())}`);
+/** Writes the event in the Payments calendar and answers the planned payment. */
+export const addPayment = (payment) => request('POST', '/payments', payment);
 
 /** The server builds the transaction, the wallet signs it here, the server checks and sends it. */
 async function signed(paymentId, action) {

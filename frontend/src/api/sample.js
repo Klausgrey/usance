@@ -141,16 +141,26 @@ function usedBetween(start, end) {
   return fromUnits(units);
 }
 
-export async function getWeek(start) {
+export async function getCalendar(from, to) {
   await wait(120);
-  const end = addDays(start, 7);
-  const inWeek = (date) => new Date(date) >= start && new Date(date) < end;
+  const inRange = (date) => new Date(date) >= from && new Date(date) < to;
+  const today = new Date();
+  const monday = addDays(new Date(today.getFullYear(), today.getMonth(), today.getDate()), -((today.getDay() + 6) % 7));
   return {
-    payments: state.payments.filter((p) => inWeek(p.dueAt)).map(advance),
-    rejected: copy(state.rejected.filter((r) => inWeek(r.startsAt))),
-    balance: BALANCE,
-    limit: { weekly: state.me.weeklyLimit, used: usedBetween(start, end) },
+    payments: state.payments.filter((p) => inRange(p.dueAt)).map(advance),
+    rejected: copy(state.rejected.filter((r) => inRange(r.startsAt))),
+    balance: state.me.wallet && BALANCE,
+    limit: { weekly: state.me.weeklyLimit, used: usedBetween(monday, addDays(monday, 7)) },
   };
+}
+
+export async function addPayment({ personId, amount, dueAt }) {
+  await wait(600);
+  const { name, address } = find(state.me.people, personId);
+  const item = { ...payment('Bola', amount, new Date(dueAt), 'planned'), name, address };
+  state.payments.push(item);
+  save();
+  return copy(item);
 }
 
 export async function approve({ id }) {

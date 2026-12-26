@@ -12,10 +12,15 @@ export const weekday = format({ weekday: 'long' });
 export const shortWeekday = format({ weekday: 'short' });
 export const dayNumber = format({ day: 'numeric' });
 export const longDate = format({ weekday: 'long', day: 'numeric', month: 'long' });
+export const monthName = format({ month: 'short' });
+export const monthTitle = format({ month: 'long', year: 'numeric' });
 const dayMonth = format({ day: 'numeric', month: 'long' });
 const clock = format({ hour: 'numeric', minute: '2-digit', hour12: true });
 
 export const time = (date) => clock(date).replace(/^0:/, '12:');
+
+/** "2 pm", or "2:30 pm" when the minutes matter. */
+export const shortTime = (date) => time(date).replace(':00', '');
 
 export function hourLabel(hour) {
   return `${hour % 12 || 12} ${hour % 24 < 12 ? 'am' : 'pm'}`;
@@ -31,6 +36,14 @@ export function addDays(date, days) {
   next.setDate(next.getDate() + days);
   return next;
 }
+
+/** The first of a month, some months away, so a 31st never skips a short month. */
+export function addMonths(date, months) {
+  const d = new Date(date);
+  return new Date(d.getFullYear(), d.getMonth() + months, 1);
+}
+
+export const startOfMonth = (date) => addMonths(date, 0);
 
 export function startOfWeek(date) {
   const monday = new Date(date);

@@ -2,7 +2,7 @@ import { HOUR, MINUTE, addDays, dateKey, dayNumber, hourLabel, isSameDay, longDa
 import { html } from '../lib/html.js';
 import { block } from './block.js';
 
-const ROW = 60; // height of one hour, in pixels
+export const ROW = 60; // height of one hour, in pixels
 
 const hourOf = (date) => {
   const d = new Date(date);
@@ -72,11 +72,11 @@ export function calendar({ start, payments, day, selectedId, landedId, range = [
       <div class="week-head" aria-hidden="true">
         ${days.map((d) => html`<div class="${d.today && 'today'}${d.key === day && ' head-shown'}"><span>${shortWeekday(d.date)}</span> <strong>${dayNumber(d.date)}</strong></div>`)}
       </div>
-      <div class="week-body" style="--height:${rows * ROW}px;--row:${ROW}px">
+      <div class="week-body" data-first="${first}" style="--height:${rows * ROW}px;--row:${ROW}px">
         <div class="hours" aria-hidden="true">
           ${Array.from({ length: rows }, (_, i) => html`<div>${first + i < 24 && html`<span>${hourLabel(first + i)}</span>`}</div>`)}
         </div>
-        ${days.map((d) => html`<section class="day${d.key === day && ' day-shown'}${d.today && ' day-today'}" aria-label="${longDate(d.date)}">
+        ${days.map((d) => html`<section class="day${d.key === day && ' day-shown'}${d.today && ' day-today'}" data-day="${d.key}" data-key="column-${d.key}" aria-label="${longDate(d.date)}">
           <h3 class="sr-only">${longDate(d.date)}</h3>
           ${d.today && nowLine(first, last)}
           <ul>${d.placed.map((item) => html`<li style="${slot(item)}">

@@ -46,6 +46,7 @@ const problems = {
   used: reasons.used,
   window_closed: () => 'The time for this payment has passed. Write it again with a new time.',
   payment_changed: () => 'This payment changed while you were looking at it. Check it, then try again.',
+  past: () => 'That time has passed. Choose a later one.',
   no_wallet: () => 'Connect a wallet in setup first, then approve.',
   too_far: () => 'This is more than five months away. Stellar can’t hold a permission that long, so approve it closer to the date.',
   bad_address: () => 'This isn’t a full Stellar address. It should start with G and have 56 characters.',

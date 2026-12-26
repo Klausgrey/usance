@@ -9,7 +9,7 @@ const isSetUp = (me) => Boolean(me?.google === 'ok' && me.wallet && me.people.le
 export function header(element, { me, path }) {
   paint(element, html`
     <a class="brand" href="/" data-key="home"><img src="/logo.svg" width="123" height="26" alt="Usance"></a>
-    <nav aria-label="Main">${me && link('/week', 'Week', path)}${isSetUp(me) || path.startsWith('/setup')
+    <nav aria-label="Main">${me && link('/calendar', 'Calendar', path)}${isSetUp(me) || path.startsWith('/setup')
       ? link('/setup', 'Setup', path)
       : html`<a class="button button-go" href="/setup" data-key="set-up"><span data-label>${me ? 'Finish setup' : html`Set up<span class="wide-only"> your calendar</span>`}</span>${go}</a>`}</nav>`);
 }
