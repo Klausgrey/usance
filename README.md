@@ -137,6 +137,18 @@ The money goes straight from your wallet to theirs. Usance never holds it.
 The contract enforces the exact person, amount and time window (two hours), and that it's paid only once.
 **Our server enforces the weekly limit.** It catches typing mistakes and isn't a security feature.
 
+### Writing a payment in your calendar
+
+Add an event to the "Payments" calendar that Usance makes for you in Google, or press **New payment** in the app.
+
+- Give it a title like `Pay Bola 20 USDC`. Bola has to be someone you've saved in Usance with their wallet address.
+- Pick a start time, up to 150 days ahead. All-day events, repeating events and events with guests aren't paid.
+- If you like, say what it's for in the description. It shows next to the payment.
+- If you change the name, amount or time after approving, our server won't send the old payment, and you approve the new
+  one. Cancel the old one too, which removes it from Stellar.
+
+If Usance can't pay an event, it shows you why.
+
 ## What is mocked or unfinished
 
 - Testnet only. The money has no value, and the server refuses to start on the main network.
