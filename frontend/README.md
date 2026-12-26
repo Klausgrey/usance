@@ -9,7 +9,7 @@ npm run dev:server   # the real API, expected on http://localhost:3000
 npm run build        # the real API, output in dist/
 ```
 
-`npm run dev` shows a yellow bar on every page, because nothing in it is real: no
+`npm run dev` says so at the top of every page, because nothing in it is real: no
 Stellar, no Google, no money. A production build never contains the sample data.
 
 ## Where things are
@@ -19,7 +19,7 @@ Stellar, no Google, no money. A production build never contains the sample data.
 - `src/api/http.js`: every call to the server. `src/api/sample.js` exports the same functions with sample data
 - `src/api/wallet.js`: the only file that talks to a wallet
 - `src/lib/copy.js`: every error sentence, by error code
-- `src/style.css`: colours, fonts and layout
+- `src/styles/`: colours, fonts and layout. `base.css` holds the shared values
 
 The requests and answers are described in [`docs/api.md`](../docs/api.md).
 
