@@ -8,9 +8,9 @@ import { contractFor } from '../stellar/contracts.js';
 import { refusalFrom } from '../stellar/errors.js';
 import { Refused, hashOf, lookUp, prepare, submit, validUntil } from '../stellar/network.js';
 import { executeOperation, isPending, tokenBalance } from '../stellar/usance.js';
-import { recoverApproval } from './approve.js';
+import { recoverSigned } from './signed.js';
 import {
-  claimDue, markMissed, markNotPaid, markPaid, markUnsure, nextWorkAt, release, saveExecute, sendingPayments, sentSchedules,
+  claimDue, markMissed, markNotPaid, markPaid, markUnsure, nextWorkAt, release, saveExecute, sendingPayments, sentSigned,
 } from './store.js';
 
 const EVERY_MS = 10_000;
@@ -73,7 +73,8 @@ function pauseUntil(date) {
 }
 
 async function runOnce(feeKey, isStopped) {
-  await each(await sentSchedules(), recoverApproval);
+  await each(await sentSigned('approve'), (row) => recoverSigned('approve', row));
+  await each(await sentSigned('cancel'), (row) => recoverSigned('cancel', row));
   await each(await sendingPayments(), (row) => recover(row, feeKey));
   await markMissed();
   while (!isStopped()) {

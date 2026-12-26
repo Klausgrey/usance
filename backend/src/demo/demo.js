@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { config } from '../config.js';
 import { pool } from '../db.js';
 import { toUnits } from '../money.js';
-import { buildApproval, sendApproval } from '../payments/approve.js';
+import { buildSigned, sendSigned } from '../payments/signed.js';
 import { findPayment, insertPayment } from '../payments/store.js';
 import { Problem } from '../problem.js';
 import { contractFor } from '../stellar/contracts.js';
@@ -114,10 +114,10 @@ export function createDemo(keys, { onChange }) {
       return inOrder(async () => {
         const row = await find(id);
         if (row.status !== 'planned') return row; // a second click changes nothing
-        const transaction = await buildApproval(row, { seconds: 60 });
+        const transaction = await buildSigned('approve', row, { seconds: 60 });
         transaction.sign(keys.demo);
         try {
-          return await sendApproval(row, transaction);
+          return await sendSigned('approve', row, transaction);
         } finally {
           onChange();
         }

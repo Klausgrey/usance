@@ -19,8 +19,12 @@ if (!env.DATABASE_URL) {
   throw new Error('DATABASE_URL is missing. Put your Postgres connection string in backend/.env, as shown in .env.example.');
 }
 
+const port = number('PORT', 3000);
+
 export const config = {
-  port: number('PORT', 3000),
+  port,
+  /** Where people open the app. Cookies are https only when this is https. */
+  publicUrl: (env.PUBLIC_URL || `http://localhost:${port}`).replace(/\/$/, ''),
   databaseUrl: env.DATABASE_URL,
   /** How many proxies sit in front of the app, so visitors' real IP addresses are seen. */
   trustProxy: number('TRUST_PROXY', 0),

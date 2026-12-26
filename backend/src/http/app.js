@@ -3,12 +3,14 @@ import express from 'express';
 import { config } from '../config.js';
 import { toPublic } from '../payments/store.js';
 import { Problem } from '../problem.js';
+import { endSession, requireUser } from '../users/session.js';
+import { addPerson, describe, removePerson, saveLimit, saveWallet } from '../users/store.js';
 
 const PAGES = fileURLToPath(new URL('../../../frontend/dist/', import.meta.url));
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 /** The API under /api, and the built front end for everything else. */
-export function createApp({ demo }) {
+export function createApp({ demo, payments }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -30,11 +32,29 @@ export function createApp({ demo }) {
   api.get('/config', async (req, res) => {
     res.json({ network: 'testnet', google: false, demo: await demo.status() });
   });
-  api.get('/me', () => { throw new Problem('signed_out', { status: 401 }); });
 
   api.post('/demo', async (req, res) => res.status(201).json(toPublic(await demo.start(req.ip))));
   api.get('/demo/:id', async (req, res) => res.json(toPublic(await demo.find(req.params.id))));
   api.post('/demo/:id/approve', async (req, res) => res.json(toPublic(await demo.approve(req.params.id))));
+
+  api.post('/auth/logout', async (req, res) => {
+    await endSession(req, res);
+    res.status(204).end();
+  });
+
+  // Everything below belongs to the signed in user.
+  const me = async (req, res) => res.json(await describe(req.user.id));
+  api.get('/me', requireUser, me);
+  api.put('/me/wallet', requireUser, async (req, res) => { await saveWallet(req.user.id, req.body?.address); await me(req, res); });
+  api.put('/me/limit', requireUser, async (req, res) => { await saveLimit(req.user.id, req.body?.amount); await me(req, res); });
+  api.post('/people', requireUser, async (req, res) => { await addPerson(req.user.id, req.body ?? {}); await me(req, res); });
+  api.delete('/people/:id', requireUser, async (req, res) => { await removePerson(req.user.id, req.params.id); await me(req, res); });
+
+  api.get('/week', requireUser, async (req, res) => res.json(await payments.week(req.user, req.query.start)));
+  api.post('/payments/:id/approve/prepare', requireUser, async (req, res) => res.json(await payments.prepareApprove(req.user, req.params.id)));
+  api.post('/payments/:id/approve/submit', requireUser, async (req, res) => res.json(await payments.submitApprove(req.user, req.params.id, req.body?.signedXdr)));
+  api.post('/payments/:id/cancel/prepare', requireUser, async (req, res) => res.json(await payments.prepareCancel(req.user, req.params.id)));
+  api.post('/payments/:id/cancel/submit', requireUser, async (req, res) => res.json(await payments.submitCancel(req.user, req.params.id, req.body?.signedXdr)));
 
   api.use(() => { throw new Problem('not_found', { status: 404 }); });
   api.use((error, req, res, next) => {

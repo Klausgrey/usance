@@ -20,6 +20,17 @@ export async function ensureFunded(address) {
   if (!exists) await server.fundAddress(address);
 }
 
+/** False only when the network says there is no such account. A lost connection still throws. */
+export async function accountExists(address) {
+  try {
+    await server.getAccount(address);
+    return true;
+  } catch (error) {
+    if (/not found/i.test(error.message)) return false;
+    throw error;
+  }
+}
+
 /** An unsigned transaction with one operation. */
 export async function build(source, operation, { seconds = 60, sorobanData, fee = BASE_FEE } = {}) {
   const account = await server.getAccount(source);

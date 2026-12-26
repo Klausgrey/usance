@@ -8,46 +8,90 @@ const many = async (sql, values) => (await pool.query(sql, values)).rows;
 
 export async function insertPayment(payment) {
   return one(
-    `INSERT INTO payments (id, source, contract_payment_id, asset, payer_address, payee_name, payee_address, amount, due_at, expires_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
-    [payment.id ?? randomUUID(), payment.source, payment.contractPaymentId, payment.asset, payment.payerAddress,
-      payment.payeeName, payment.payeeAddress, payment.amount.toString(), payment.dueAt, payment.expiresAt],
+    `INSERT INTO payments (id, source, contract_payment_id, asset, payer_address, payee_name, payee_address, amount, due_at, expires_at, user_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+    [payment.id ?? randomUUID(), payment.source, payment.contractPaymentId, payment.asset, payment.payerAddress ?? null,
+      payment.payeeName, payment.payeeAddress, payment.amount.toString(), payment.dueAt, payment.expiresAt, payment.userId ?? null],
   );
 }
 
 export const findPayment = (id) => one('SELECT * FROM payments WHERE id = $1', [id]);
+export const findOwnPayment = (userId, id) => one('SELECT * FROM payments WHERE id = $1 AND user_id = $2', [id, userId]);
 
-// Approving
-
-/** Remembers the transaction we built. Refuses if another approval was already sent. */
-export const saveSchedule = (id, hash, until) => one(
-  `UPDATE payments SET schedule_hash = $2, schedule_valid_until = $3, updated_at = now()
-   WHERE id = $1 AND status = 'planned' AND schedule_sent_at IS NULL RETURNING *`,
-  [id, hash, until],
+export const paymentsBetween = (userId, from, to) => many(
+  'SELECT * FROM payments WHERE user_id = $1 AND due_at >= $2 AND due_at < $3 ORDER BY due_at',
+  [userId, from, to],
 );
+
+/** Units already approved or paid in the week around `date`, Monday to Sunday in the user's time zone. */
+export async function usedInWeek(user, date, exceptId = null) {
+  const { units } = await one(
+    `SELECT coalesce(sum(amount), 0) AS units FROM payments
+     WHERE user_id = $1 AND id IS DISTINCT FROM $4
+       AND date_trunc('week', due_at AT TIME ZONE $2) = date_trunc('week', $3::timestamptz AT TIME ZONE $2)
+       AND (status IN ('approved', 'sending', 'paid') OR (status = 'planned' AND schedule_sent_at IS NOT NULL))`,
+    [user.id, user.time_zone, date, exceptId],
+  );
+  return BigInt(units);
+}
+
+// Approving and cancelling. The payer signs both, so both keep a hash, an end time and a sent time.
+
+const SIGNED = {
+  approve: { columns: 'schedule', from: 'planned', to: 'approved' },
+  cancel: { columns: 'cancel', from: 'approved', to: 'cancelled' },
+};
+
+/** Remembers the transaction we built. Refuses if another one was already sent. */
+export function saveSigned(action, id, hash, until) {
+  const { columns, from } = SIGNED[action];
+  return one(
+    `UPDATE payments SET ${columns}_hash = $2, ${columns}_valid_until = $3, updated_at = now()
+     WHERE id = $1 AND status = '${from}' AND ${columns}_sent_at IS NULL RETURNING *`,
+    [id, hash, until],
+  );
+}
 
 /** Only one caller can move a transaction from built to sent. */
-export const markScheduleSent = (id, hash) => one(
-  `UPDATE payments SET schedule_sent_at = now(), updated_at = now()
-   WHERE id = $1 AND schedule_hash = $2 AND status = 'planned' AND schedule_sent_at IS NULL RETURNING *`,
-  [id, hash],
-);
+export function markSignedSent(action, id, hash) {
+  const { columns, from } = SIGNED[action];
+  return one(
+    `UPDATE payments SET ${columns}_sent_at = now(), updated_at = now()
+     WHERE id = $1 AND ${columns}_hash = $2 AND status = '${from}' AND ${columns}_sent_at IS NULL RETURNING *`,
+    [id, hash],
+  );
+}
 
-export const markApproved = (id, hash) => one(
-  `UPDATE payments SET status = 'approved', updated_at = now()
-   WHERE id = $1 AND schedule_hash = $2 AND status = 'planned' RETURNING *`,
-  [id, hash],
-);
+export function finishSigned(action, id, hash) {
+  const { columns, from, to } = SIGNED[action];
+  return one(
+    `UPDATE payments SET status = '${to}', updated_at = now()
+     WHERE id = $1 AND ${columns}_hash = $2 AND status = '${from}' RETURNING *`,
+    [id, hash],
+  );
+}
 
-/** The approval never happened, so the person can press Approve again. */
-export const clearSchedule = (id, hash) => one(
-  `UPDATE payments SET schedule_hash = NULL, schedule_valid_until = NULL, schedule_sent_at = NULL, updated_at = now()
-   WHERE id = $1 AND schedule_hash = $2 AND status = 'planned' RETURNING *`,
-  [id, hash],
-);
+/** It never happened, so the person can press the button again. */
+export function clearSigned(action, id, hash) {
+  const { columns, from } = SIGNED[action];
+  return one(
+    `UPDATE payments SET ${columns}_hash = NULL, ${columns}_valid_until = NULL, ${columns}_sent_at = NULL, updated_at = now()
+     WHERE id = $1 AND ${columns}_hash = $2 AND status = '${from}' RETURNING *`,
+    [id, hash],
+  );
+}
 
-export const sentSchedules = () => many(
-  `SELECT * FROM payments WHERE status = 'planned' AND schedule_sent_at IS NOT NULL ORDER BY schedule_sent_at`,
+/** Sent, but we don't know the result yet. */
+export function sentSigned(action) {
+  const { columns, from } = SIGNED[action];
+  return many(`SELECT * FROM payments WHERE status = '${from}' AND ${columns}_sent_at IS NOT NULL ORDER BY ${columns}_sent_at`);
+}
+
+/** The wallet that will pay. Fixed once an approval has been sent. */
+export const setPayer = (id, address) => one(
+  `UPDATE payments SET payer_address = $2, updated_at = now()
+   WHERE id = $1 AND status = 'planned' AND schedule_sent_at IS NULL RETURNING *`,
+  [id, address],
 );
 
 // Paying
@@ -59,20 +103,25 @@ export const sentSchedules = () => many(
 export async function nextWorkAt() {
   const { at } = await one(
     `SELECT min(CASE
-       WHEN status = 'sending' OR schedule_sent_at IS NOT NULL AND status = 'planned' THEN now()
+       WHEN status = 'sending' THEN now()
+       WHEN status = 'planned' AND schedule_sent_at IS NOT NULL THEN now()
+       WHEN status = 'approved' AND cancel_sent_at IS NOT NULL THEN now()
        WHEN status = 'approved' THEN greatest(due_at + interval '5 seconds', retry_at)
        ELSE expires_at END) AS at
-     FROM payments WHERE status IN ('sending', 'planned') OR (status = 'approved' AND NOT changed)`,
+     FROM payments WHERE status IN ('sending', 'planned') OR (status = 'approved' AND (NOT changed OR cancel_sent_at IS NOT NULL))`,
   );
   return at;
 }
 
-/** Takes one payment that is due. A few seconds' grace lets the network clock pass the due time. */
+/**
+ * Takes one payment that is due. A few seconds' grace lets the network clock pass the due time.
+ * A payment whose cancel is on its way waits until we know how that ended.
+ */
 export const claimDue = () => one(
   `UPDATE payments SET status = 'sending', updated_at = now()
    WHERE id = (
      SELECT id FROM payments
-     WHERE status = 'approved' AND NOT changed AND due_at <= now() - interval '5 seconds'
+     WHERE status = 'approved' AND NOT changed AND cancel_sent_at IS NULL AND due_at <= now() - interval '5 seconds'
        AND (retry_at IS NULL OR retry_at <= now())
      ORDER BY due_at LIMIT 1 FOR UPDATE SKIP LOCKED
    ) RETURNING *`,

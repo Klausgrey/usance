@@ -15,7 +15,9 @@ and funds them with free test XLM from Friendbot.
 ## Where things are
 
 - `src/payments/store.js`: all payment SQL. Every change names the status it expects
-- `src/payments/approve.js`: builds and sends the approval the payer signs
+- `src/payments/signed.js`: builds and sends what the payer signs, to approve or cancel
+- `src/payments/wallet.js`: a signed in user's week, checks, approving and cancelling
+- `src/users/`: sessions, wallet address, weekly limit and saved people
 - `src/payments/loop.js`: pays what is due and recovers after a restart
 - `src/demo/demo.js`: the judge demo
 - `src/stellar/`: the network, our contract's calls and its error numbers
