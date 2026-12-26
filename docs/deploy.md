@@ -7,8 +7,8 @@ For a Linux server (VPS) you can log in to with `ssh`. The app runs as your own 
 
 - The server has Node.js 22.12 or newer and `systemd`, which starts programs and keeps them running.
 - A domain name points to the server.
-- **Use a separate database from the one on your computer**, such as a second database in the same Neon project. Two servers on one database
-  would both try to pay the same payments.
+- **Use a separate database from the one on your computer**, such as a second database in the same Neon
+  project. Two servers on one database would both try to pay the same payments.
 
 Someone with `sudo` on the server does this once:
 

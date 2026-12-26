@@ -33,6 +33,11 @@ SETTINGS
   )
 fi
 
+if ! grep -qE '^DATABASE_URL=.+' "$settings"; then
+  stop "Everything is ready except the settings. Fill them in on the server, then run the same command again:
+  $settings"
+fi
+
 # The new version, next to the old one
 new=$app/versions/$version
 install -d "$new"
@@ -61,11 +66,6 @@ WantedBy=default.target
 UNIT
 systemctl --user daemon-reload
 
-if ! grep -qE '^DATABASE_URL=.+' "$settings"; then
-  rm -rf -- "$new"
-  stop "Everything is ready except the settings. Fill them in on the server, then run the same command again:
-  $settings"
-fi
 systemctl --user enable --quiet usance
 
 start() { # the first start gets test money, so give it time
