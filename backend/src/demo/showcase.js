@@ -28,6 +28,7 @@ function plan(rows) {
   const today = Math.floor(Date.now() / DAY_MS);
   const wanted = [];
   if (!rows.some((row) => row.showcase === 'first')) wanted.push({ place: 'first', name: 'Ada', amount: '0.40', dueAt: soon });
+  if (!rows.some((row) => row.showcase === 'missed')) wanted.push({ place: 'missed', name: 'Chidi', amount: '0.20', dueAt: soon, left: true });
   const failedLately = rows.some((row) => row.showcase.startsWith('short/') && Date.now() - row.due_at < FAIL_EVERY_MS);
   if (!failedLately) wanted.push({ place: `short/${today}`, name: 'Tunde', amount: TOO_MUCH[config.demo.asset], dueAt: soon });
   for (let day = today + 1; day <= today + DAYS_AHEAD; day += 1) {
