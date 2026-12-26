@@ -5,26 +5,28 @@
   </picture>
 </h1>
 
-Write "Pay Bola 20 USDC" in your own Google Calendar and approve it once with your own Stellar wallet.
-**The money stays in your wallet until the payment is due.** Then it goes out, and the event changes to "Paid" with a public link.
+Write "Pay Bola 20 USDC" in your own Google Calendar and approve it once with your Stellar wallet.
+**The money stays in your wallet until the payment is due.** Then Bola gets it, and the event changes to "Paid" with a
+link anyone can open.
 
 **[Try the live demo](https://usance.duckdns.org/demo)**, or see
 [a payment the contract refused because it was tried early](https://stellar.expert/explorer/testnet/tx/5b43c424cfbcd05c5c85d7481299daabc2226b35c4cc578d927ee1149671041e).
 
 ![The first page of Usance, with an example week where Pay Bola 20 USDC has been paid](docs/usance.png)
 
-The demo makes a real testnet payment in about a minute, with no Google login and no wallet. Your own calendar needs both. The [steps are below](#see-a-real-payment). You can also
-[run it on your own computer](#how-to-run).
+The demo makes a real testnet payment in about a minute, and you don't need a Google login or a wallet for it
+([steps](#see-a-real-payment)). To pay from your own calendar you need both. You can also
+[run Usance on your own computer](#how-to-run).
 
 ## Who it's for
 
-People who pay others in USDC on agreed dates: a client paying a freelancer, or the lead of a small team paying
-several people. The person being paid only needs a Stellar wallet that can hold USDC. They don't need Usance.
+Usance is for people who pay others in USDC on agreed dates, like a client paying a freelancer or the lead of a small
+team paying several people. Whoever gets paid doesn't need Usance, only a Stellar wallet that can hold USDC.
 
 ## How to run
 
-You need [Node.js](https://nodejs.org) 22.12 or newer, git, and an empty Postgres database. There is no Docker
-setup and no database in this repository, so **you must give the app a database address**. A free project on
+You need [Node.js](https://nodejs.org) 22.12 or newer, git, and an empty Postgres database. This
+repository has no Docker setup and no database, so you have to give the app a database address. A free project on
 [Neon](https://neon.com) takes about a minute: create it, press Connect, and copy the address that starts with
 `postgresql://`. Any other Postgres works too.
 
@@ -47,13 +49,15 @@ and gets them free test money. You should see `Usance is ready on http://localho
 
 ### See a real payment
 
-1. Open <https://usance.duckdns.org>, or <http://localhost:3000> if you run it yourself, and press **Try it with test money**. You get a full calendar of payments from our
-   own test wallet: paid, approved, planned and not paid. Press any of them to see its links or what went wrong.
+1. Open <https://usance.duckdns.org>, or <http://localhost:3000> if you run it yourself, and press
+   **Try it with test money**. The calendar is already full of payments from our own test wallet: paid, approved,
+   planned and not paid. Press any of them to see its links or what went wrong.
 2. In **New payment**, keep what's there or write your own (up to 0.5), and press **Add to calendar**.
 3. Press **Approve**. The server signs with its own demo wallet, and the payment is due 20 seconds later. If you chose
-   **Pick a time**, it stays on that day as approved instead, and goes out by itself.
+   **Pick a time**, it waits on that day as approved and goes out by itself.
 4. While you wait, press **Try to pay it early**. The contract refuses, and you get a link to the refused transaction.
-5. The payment turns to Paid, with its public link. In our runs that was about 30 seconds after pressing Approve.
+5. About 30 seconds after you press Approve (that's what our runs took), the payment turns to Paid and shows its
+   public link.
 6. Press **Try to pay it twice**. The contract refuses that too.
 7. To see one cancelled, press **Write another**, approve it, and press **Cancel this payment** before its time. Then press
    **Try to pay it anyway**. The contract refuses, because cancelling deleted the approval.
@@ -62,12 +66,13 @@ and gets them free test money. You should see `Usance is ready on http://localho
 
 On a first start the calendar fills up over the first minute or two, because each payment is really approved on Stellar.
 
-The hosted site pays in test USDC. A local run pays in test XLM, because it's free without a sign up. With `DEMO_ASSET=USDC` it pays in test
-USDC, but then you have to fill the demo wallet yourself at [Circle's faucet](https://faucet.circle.com).
+The hosted site pays in test USDC. A local run pays in test XLM, because you can get that free without a sign up. If you
+set `DEMO_ASSET=USDC` it pays in test USDC, but then you have to fill the demo wallet yourself at
+[Circle's faucet](https://faucet.circle.com).
 
 ### Use your own calendar (optional)
 
-Without Google credentials the sign in button is hidden and the demo still works. To turn it on:
+The demo works without Google credentials, but the sign in button stays hidden. To turn it on:
 
 1. In [Google Cloud](https://console.cloud.google.com), turn on the Google Calendar API and make an OAuth client
    of the type "Web application".
@@ -115,7 +120,7 @@ The same 0.10 USDC payment, start to finish:
 | Paid on time | [Success](https://stellar.expert/explorer/testnet/tx/bba4f9a479226691fcd38c9319e1d74fec7b08bbe4e088c16050599cc8d64d8e) |
 | Someone tries to pay it again | [Refused](https://stellar.expert/explorer/testnet/tx/0f82819989fb8acd966659613010a2cf6fdfc45c120500b72f3813d104dca52d) |
 
-More, with cancelling and the fees, is in [`docs/proof.md`](docs/proof.md). To make your own proof, run
+Cancelling and the fees are in [`docs/proof.md`](docs/proof.md). To make your own proof, run
 `npm run prove:contract` in `backend/`.
 
 ## How it works
@@ -130,12 +135,12 @@ flowchart LR
   B -->|Paid, with a link| A
 ```
 
-Approving does two things in one signature. It records the exact payment in the contract, and lets the contract
-take that amount from your wallet. At the agreed time anyone may tell the contract to pay, and our server does.
-The money goes straight from your wallet to theirs. Usance never holds it.
+When you approve, your one signature records the exact payment in the contract and lets the contract take that amount
+from your wallet. At the agreed time anyone may tell the contract to pay, and our server does. The money goes straight
+from your wallet to theirs, so Usance never holds it.
 
-The contract enforces the exact person, amount and time window (two hours), and that it's paid only once.
-**Our server enforces the weekly limit.** It catches typing mistakes and isn't a security feature.
+The contract checks the person, the amount and the two-hour time window, and it pays only once. The weekly limit is
+checked by our server. It's there to catch typing mistakes, so don't treat it as a security feature.
 
 ### Writing a payment in your calendar
 
@@ -143,29 +148,29 @@ Add an event to the "Payments" calendar that Usance makes for you in Google, or 
 
 - Give it a title like `Pay Bola 20 USDC`. Bola has to be someone you've saved in Usance with their wallet address.
 - Pick a start time, up to 150 days ahead. All-day events, repeating events and events with guests aren't paid.
-- If you like, say what it's for in the description. It shows next to the payment.
+- You can say what it's for in the description, and Usance shows that next to the payment.
 - If you change the name, amount or time after approving, our server won't send the old payment, and you approve the new
   one. Cancel the old one too, which removes it from Stellar.
 
-If Usance can't pay an event, it shows you why.
+When Usance can't pay an event, the page tells you why.
 
 ## What is mocked or unfinished
 
-- Testnet only. The money has no value, and the server refuses to start on the main network.
-- The contract isn't audited.
-- The demo calendar isn't a Google calendar. Its payments are made by our server, from our own demo wallet to a second
-  wallet of ours, and the names are made up. The payments, refusals and links are real, on testnet.
+- Usance runs on testnet only, where money has no value. The server refuses to start on the main network.
+- Nobody has audited the contract.
+- The demo calendar isn't a Google calendar. Our server makes its payments, from our own demo wallet to a second wallet
+  of ours, and the names are made up. The payments, refusals and links are real, on testnet.
 - Some demo payments go wrong on purpose. One asks for more than the wallet holds, so our server doesn't send it.
   Others are never approved, so they're missed. Neither has a payment transaction.
-- The demo's two "try" buttons send a real transaction that is built so it can only be refused.
+- The demo's two "try" buttons send a real transaction, built so the contract can only refuse it.
 - The week on the first page is an example with made-up people. The three links under it are real.
-- The weekly limit is checked by our server, not by the contract.
+- Our server checks the weekly limit. The contract doesn't know about it.
 - Deleting a calendar event only stops our server. To cancel for good, press Cancel and sign.
-- A payment refused for low balance isn't tried again by our server, but it stays in the contract until its two
-  hours end. If you add money in that time, anyone could still trigger it.
-- The calendar is read once a minute while your calendar page is open, and again just before each payment.
-- Approving, paying and cancelling have been run on testnet with a throwaway wallet, but not yet by hand
-  with a wallet app such as Varial.
+- If your balance is too low when a payment is due, our server doesn't try it again. The payment stays in the contract
+  until its two hours end, and if you add money in that time, anyone could still trigger it.
+- Usance reads your calendar once a minute while your calendar page is open, and again just before each payment.
+- We've approved, paid and cancelled on testnet with a throwaway wallet, but not yet by hand with a wallet app such as
+  Varial.
 - `npm run dev` in `frontend/` shows sample data, and says so at the top of every page.
 
 ## Where things are
