@@ -18,6 +18,8 @@ and funds them with free test XLM from Friendbot.
 - `src/payments/signed.js`: builds and sends what the payer signs, to approve or cancel
 - `src/payments/wallet.js`: a signed in user's week, checks, approving and cancelling
 - `src/users/`: sessions, wallet address, weekly limit and saved people
+- `src/google/`: sign in, encrypted refresh tokens, and the Google Calendar requests
+- `src/calendar/`: reads an event's title, and keeps payments in step with the calendar
 - `src/payments/loop.js`: pays what is due and recovers after a restart
 - `src/demo/demo.js`: the judge demo
 - `src/stellar/`: the network, our contract's calls and its error numbers
@@ -26,7 +28,8 @@ and funds them with free test XLM from Friendbot.
 
 ## How a payment is never sent twice
 
-1. One SQL update claims a due payment and marks it `sending`.
+1. One SQL update claims a due payment and marks it `sending`. A calendar payment's event is read again, and
+   if it was edited or deleted nothing is sent.
 2. The transaction's hash is saved before it is sent.
 3. It becomes `paid` only when the network says SUCCESS.
 4. If the result isn't known, the saved hash is looked up. It is tried again only once that

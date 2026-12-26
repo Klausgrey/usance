@@ -12,6 +12,22 @@
     {
       "key": "demoId",
       "value": ""
+    },
+    {
+      "key": "session",
+      "value": ""
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    },
+    {
+      "key": "personId",
+      "value": ""
+    },
+    {
+      "key": "monday",
+      "value": ""
     }
   ],
   "item": [
@@ -186,6 +202,293 @@
               ]
             },
             "description": "404 not_found."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Signed in",
+      "description": "Sign in with Google in the browser first. Then copy the value of the usance_session cookie (browser developer tools, Application, Cookies) into the session variable of this collection. Treat it like a password.",
+      "item": [
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Your email, wallet, weekly limit and saved people."
+          }
+        },
+        {
+          "name": "Save my wallet address",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/wallet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "wallet"
+              ]
+            },
+            "description": "Only the public address, which starts with G. Never a key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"address\": \"G...\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Set the weekly limit",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/limit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "limit"
+              ]
+            },
+            "description": "In USDC.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"200\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Save a person",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/people",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "people"
+              ]
+            },
+            "description": "The name you will write in the calendar, and their address.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bola\",\n  \"address\": \"GCXDEU5E2HVHQ62GF2D4D5K4G6OJLCXB44RKX5NQFNNWH73HBRQ7BYUY\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const last = pm.response.json().people?.at(-1);",
+                  "if (last) pm.collectionVariables.set('personId', last.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "This week",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/week?start={{monday}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "week"
+              ],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "{{monday}}"
+                }
+              ]
+            },
+            "description": "Reads your Payments calendar if the last read is a minute old. Remembers the first planned payment."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const next = pm.response.json().payments?.find((p) => p.status === 'planned');",
+                  "if (next) pm.collectionVariables.set('paymentId', next.id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));",
+                  "pm.collectionVariables.set('monday', d.toISOString());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prepare an approval",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/{{paymentId}}/approve/prepare",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "{{paymentId}}",
+                "approve",
+                "prepare"
+              ]
+            },
+            "description": "Answers a transaction for the wallet to sign. Signing happens in the browser, so approving can't be finished from Postman."
+          }
+        },
+        {
+          "name": "Prepare a cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/{{paymentId}}/cancel/prepare",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "{{paymentId}}",
+                "cancel",
+                "prepare"
+              ]
+            },
+            "description": "Only for an approved payment."
+          }
+        },
+        {
+          "name": "Remove that person",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/people/{{personId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "people",
+                "{{personId}}"
+              ]
+            },
+            "description": "Removes the last person you saved."
+          }
+        },
+        {
+          "name": "Sign out",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Ends the session."
           }
         }
       ]

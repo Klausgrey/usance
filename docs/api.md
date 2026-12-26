@@ -1,7 +1,7 @@
 # API used by the front end
 
-Status: everything here works except `GET /auth/google`, which isn't built yet. Until then nobody can
-get a session, so the requests for signed in users answer 401, and `rejected` in `/week` is always empty.
+Without Google credentials, `GET /auth/google` answers 404 and the page hides the sign in button. The judge
+demo still works.
 
 To try the requests, import [`usance.postman_collection.json`](usance.postman_collection.json) into Postman.
 
@@ -33,6 +33,7 @@ wording, in `frontend/src/lib/copy.js`.
 | `event_changed` | | The event changed between showing it and approving it |
 | `unknown_result` | | Sent, but the result isn't known yet |
 | `duplicate_name` | | That name is already saved |
+| `google_down`, `google_reconnect` | | Google didn't answer, or the user must sign in again |
 | `demo_low`, `demo_daily_cap`, `rate_limited` | | The demo can't start |
 | `not_found` | | No such payment |
 
@@ -89,7 +90,7 @@ wording, in `frontend/src/lib/copy.js`.
 | `GET /health` | | `{ "ok": true }` |
 | `GET /config` | | `{ "network": "testnet", "google": true, "demo": { "available": true, "asset": "USDC" } }`. If the demo is off: `{ "available": false, "reason": { "code": "demo_low" } }`. `google` is false when there are no Google credentials |
 | `GET /me` | | Me, or 401 |
-| `GET /auth/google` | | Redirects to Google, then back to `/setup` |
+| `GET /auth/google?zone=Africa/Lagos` | | Redirects to Google, then back to `/setup`. If it went wrong, `/setup?problem=` with `google_declined`, `google_permission`, `google_failed`, `google_down` or `google_reconnect` |
 | `POST /auth/logout` | | 204 |
 | `PUT /me/wallet` | `{ "address" }` | Me |
 | `PUT /me/limit` | `{ "amount" }` | Me |
@@ -103,6 +104,8 @@ wording, in `frontend/src/lib/copy.js`.
 | `POST /demo` | | Payment, due in 2 minutes |
 | `GET /demo/:id` | | Payment |
 | `POST /demo/:id/approve` | | Payment |
+
+`GET /week` also reads the calendar when the last read is a minute old. Both approve requests check the event first.
 
 **Rejected** is a calendar event that can't be paid:
 `{ "id", "title", "startsAt", "reason": { "code" } }`. Codes: `title`, `unknown_person`
