@@ -1,6 +1,5 @@
 import { api } from '../api/index.js';
 import { problemText } from '../lib/copy.js';
-import { addDays, dayNumber, hourLabel, shortWeekday } from '../lib/dates.js';
 import { announce, onActions, whileBusy } from '../lib/dom.js';
 import { html, paint } from '../lib/html.js';
 import { calendarUrl, isAddress } from '../lib/links.js';
@@ -43,13 +42,6 @@ const head = (id, title, me) => html`<span class="step-mark">${isDone[id](me) &&
   <span class="step-title">${title}</span>
   <span class="step-saved">${isDone[id](me) ? saved[id](me) : id === 'limit' ? 'Optional' : ''}</span>${down}`;
 
-/** An afternoon in the calendar with one payment in it, so a title looks like an event and not like a button. */
-function afternoon(blocks) {
-  const friday = addDays(new Date(), (5 - new Date().getDay() + 7) % 7);
-  return html`<div class="slice"><p class="slice-day"><span>${shortWeekday(friday)}</span> <strong>${dayNumber(friday)}</strong></p>
-    <div class="slice-hours">${[13, 14, 15, 16].map((hour) => html`<span aria-hidden="true">${hourLabel(hour)}</span>`)}<div class="slice-slot">${blocks}</div></div></div>`;
-}
-
 const form = {
   google(me, config) {
     if (me?.google === 'ok') return html`<p>Signed in as <strong>${me.email}</strong>. We only read the calendar called “Payments”.</p>
@@ -65,22 +57,19 @@ const form = {
     : html`<p>You approve payments with your own Stellar wallet, such as Varial. Your key never leaves it. Set the wallet to testnet.</p>
       <button type="button" class="button" data-action="wallet" data-key="wallet">Connect a wallet</button>`),
   // The list has its own slot, so removing someone never touches a half typed form.
-  people: () => html`<p>Save each person’s name and address once. Your calendar then only needs the name.</p>
+  people: () => html`<p>Save each person’s name and address once. You choose the amount and the time when you make a payment.</p>
     <form id="person" novalidate>
       <div class="field"><label for="name">Name</label>
-        <input id="name" name="name" autocomplete="off" maxlength="40" aria-describedby="name-problem event-title" placeholder=" ">
+        <input id="name" name="name" autocomplete="off" maxlength="40" aria-describedby="name-problem" placeholder=" ">
         <p class="problem" id="name-problem"></p></div>
       <div class="field"><label for="address">Stellar address</label>
         <input id="address" name="address" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="56" aria-describedby="address-help address-problem" placeholder=" ">
         <p class="quiet" id="address-help">Starts with G and has 56 characters. Ask them to send it to you.</p>
         <p class="problem" id="address-problem"></p></div>
-      <button class="button">Save this person</button>
-      <div class="preview"><p class="quiet">An example in your calendar</p>
-        ${afternoon(html`<p class="slice-event"><strong id="event-title">Pay <span class="event-name"></span> 20 USDC</strong><span>${hourLabel(14)}</span></p>`)}
-        <p class="slice-note">20 is only an example. You choose the amount, day and time for every payment.</p></div>
+      <button class="button">Save and continue</button>
     </form>
     <div class="people-saved"></div>`,
-  limit: (me) => html`<p>We won’t accept approvals that go over this in one week. It catches typing mistakes like 200 instead of 20.</p>
+  limit: (me) => html`<p>We won’t accept approvals that go over this in one week. It catches typing mistakes, like an extra zero.</p>
     <form id="limit" novalidate>
       <div class="field"><label for="amount">Weekly limit in USDC</label>
         <input id="amount" name="amount" inputmode="decimal" autocomplete="off" class="short" aria-describedby="amount-problem" placeholder=" ">
@@ -96,19 +85,13 @@ const peopleSaved = (people) => people.length > 0 && html`
     <a href="/calendar?pay=${p.id}" data-key="pay-${p.id}" aria-label="New payment to ${p.name}">New payment</a>
     <button type="button" class="text-button" data-action="remove" data-id="${p.id}" data-key="remove-${p.id}" aria-label="Remove ${p.name}">Remove</button></li>`)}</ul>`;
 
-/** The end of setup. Blue and green pass over the yellow event once, the way a payment changes colour. */
-const readyEvent = (title) => afternoon(html`<p class="slice-event"><strong>${title}</strong><span>${hourLabel(14)}</span></p>
-  <p class="slice-event slice-approved" aria-hidden="true"><strong>${title}</strong><span>Approved</span></p>
-  <p class="slice-event slice-paid" aria-hidden="true"><strong>${title}</strong><span>Paid</span></p>`);
-
-const ready = ({ id, name }) => html`<div><h2>You’re ready</h2>
-    <p>Make a new payment and choose how much to send and when. You can also write it in Google Calendar, like “Pay ${name} 20 USDC”, with any amount.</p>
-    <p class="form-end"><a class="button" href="/calendar?pay=${id}" data-key="to-calendar">New payment</a>
-      <a class="button button-plain" href="${calendarUrl}" target="_blank" rel="noopener" data-key="to-google">Open Google Calendar</a></p></div>
-  ${readyEvent(`Pay ${name} 20 USDC`)}`;
+const ready = () => html`<div><h2>You’re ready</h2>
+    <p>Make a payment, and choose who gets it, how much and when.</p>
+    <p class="form-end"><a class="button" href="/calendar?pay" data-key="to-calendar">New payment</a>
+      <a class="button button-plain" href="${calendarUrl}" target="_blank" rel="noopener" data-key="to-google">Open Google Calendar</a></p></div>`;
 
 /** Everything needed before the first payment, on one page. */
-export function setup(root, { config, me: signedIn, signal, updateMe, query }) {
+export function setup(root, { config, me: signedIn, signal, updateMe, query, navigate }) {
   let me = signedIn;
   let wasReady = null;
   let openId; // the one step that is open. The others keep what was typed in them, out of sight
@@ -127,22 +110,6 @@ export function setup(root, { config, me: signedIn, signal, updateMe, query }) {
   const end = root.querySelector('.setup-end');
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  const showName = () => {
-    const slot = root.querySelector('.event-name');
-    if (!slot) return;
-    const typed = root.querySelector('#name').value.trim();
-    slot.textContent = typed || 'their name';
-    slot.classList.toggle('event-blank', !typed);
-  };
-
-  // The colours wait until the end is on screen, because the person may still be typing further up.
-  const seen = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return;
-    seen.disconnect();
-    end.classList.add('setup-celebrate');
-  }, { threshold: 0.6 });
-  signal.addEventListener('abort', () => seen.disconnect());
-
   const draw = () => {
     for (const [id, title] of STEPS) {
       const button = headOf(id);
@@ -160,22 +127,12 @@ export function setup(root, { config, me: signedIn, signal, updateMe, query }) {
         body.animate([{ height: 0, opacity: 0 }, { height: `${body.offsetHeight}px`, opacity: 1 }], { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
       }
     }
-    if (me) {
-      paint(root.querySelector('.people-saved'), peopleSaved(me.people));
-      showName();
-    }
+    if (me) paint(root.querySelector('.people-saved'), peopleSaved(me.people));
 
     const isReady = isDone.google(me) && isDone.wallet(me) && isDone.people(me);
-    paint(end, isReady && ready(me.people[0]));
+    paint(end, isReady && ready());
     end.hidden = !isReady;
-    if (isReady && wasReady === false) {
-      announce('You’re ready to write your first payment.');
-      if (!calm.matches) seen.observe(end);
-    }
-    if (!isReady) {
-      seen.disconnect();
-      end.classList.remove('setup-celebrate');
-    }
+    if (isReady && wasReady === false) announce('You’re ready to make your first payment.');
     wasReady = isReady;
   };
 
@@ -193,7 +150,6 @@ export function setup(root, { config, me: signedIn, signal, updateMe, query }) {
       if (signal.aborted) return false;
       me = next;
       updateMe(me);
-      // People stay open, because most people have more than one to add.
       if (id !== 'people') openId = nextStep();
       draw();
       if (id !== 'people') headOf(openId ?? id).focus();
@@ -247,7 +203,6 @@ export function setup(root, { config, me: signedIn, signal, updateMe, query }) {
     },
   });
   root.addEventListener('input', ({ target }) => {
-    if (target.id === 'name') showName();
     if (target.getAttribute('aria-invalid') === 'true') isValid(target);
   }, { signal });
   root.addEventListener('focusout', ({ target }) => {
@@ -265,9 +220,12 @@ export function setup(root, { config, me: signedIn, signal, updateMe, query }) {
     if (sent.id === 'person') {
       if (!await save(button, 'Saving…', 'people', () => api.addPerson(values))) return;
       sent.reset();
-      showName();
       announce(`${values.name} is saved.`);
-      root.querySelector('#name').focus();
+      const person = me.people.find((p) => p.name.toLowerCase() === values.name.toLowerCase());
+      if (!nextStep()) return navigate(`/calendar?pay=${person?.id ?? ''}`); // on to the amount
+      openId = nextStep();
+      draw();
+      headOf(openId).focus();
     } else await save(button, 'Saving…', 'limit', () => api.saveLimit(values.amount));
   }, { signal });
 }

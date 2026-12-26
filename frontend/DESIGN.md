@@ -52,8 +52,8 @@ Follows two heroes from 21st.dev, in our own type, colours and shapes:
 ## Setup, payment and test payment
 Layouts follow real components, in our own font, colours and shapes:
 - Setup: Onboarding Accordion (21st.dev/@ephraimduncan/components/onboarding-04). One step open at a time, so
-  there is one main button. What the person will write is shown on a small piece of calendar, never as a
-  coloured label on its own, because that looks like a button.
+  there is one main button. It never shows an example payment, because people took the sample
+  amount for a fixed price. Saving a person leads straight to New payment, with the amount ready to type.
 - Open payment: white, with the state in a small coloured circle. No block of colour behind the title.
 - Test payment: Delivery Progress (21st.dev/@ibrandify/components/delivery-progress). The steps run down the
   payment and the button sits in the step it belongs to.

@@ -41,7 +41,7 @@ export function readForm(form, people) {
   const dueAt = new Date(`${day}T${at}`);
   const problems = {
     person: who ? '' : 'Choose who to pay.',
-    amount: isAmount(amount.trim()) ? '' : 'Write an amount above zero, like 20.',
+    amount: isAmount(amount.trim()) ? '' : 'Write an amount above zero.',
     when: Number.isNaN(dueAt.getTime()) ? 'Choose a day and a time.' : dueAt <= Date.now() ? 'That time has passed. Choose a later one.' : '',
   };
   return { who, amount: amount.trim(), dueAt, problems, isReady: !Object.values(problems).some(Boolean) };

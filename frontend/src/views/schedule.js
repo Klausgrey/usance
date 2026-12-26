@@ -264,7 +264,10 @@ export async function schedule(root, { me, query, signal, navigate }) {
   window.addEventListener('resize', () => placePanel(), { signal });
   if (query.has('open') || query.has('pay')) window.scrollTo(0, 0); // the panel is placed by what is in sight
   if (data.payments.some((p) => p.id === query.get('open'))) show({ id: query.get('open') });
-  else if (me.people.some((p) => p.id === query.get('pay'))) write({ person: query.get('pay'), from: `pay-${query.get('pay')}` });
+  else if (query.has('pay')) {
+    const person = me.people.find((p) => p.id === query.get('pay'))?.id;
+    write({ person, from: person ? `pay-${person}` : 'new' });
+  }
 
   repeat(10_000, signal, async () => {
     if (busy) return;
