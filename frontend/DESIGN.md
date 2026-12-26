@@ -13,7 +13,7 @@ Calendar because people already know it. The landing page is where the coloured 
 | Token | Meaning |
 |---|---|
 | `--planned` yellow | written, needs your OK. Dark text |
-| `--approved` blue | approved. White text. Also the main button, because pressing it turns a block blue |
+| `--approved` blue | approved. White text. **Payments only.** Never on buttons, links or focus rings |
 | `--paid` green | paid. White text |
 | `--failed` red | not paid. White text |
 | `--ink`, `--muted`, `--line`, `--quiet`, `--page` | everything else |
@@ -51,10 +51,9 @@ Follows two heroes from 21st.dev, in our own type, colours and shapes:
 
 ## Buttons and menu
 
-- Main button: solid blue, no border, 44px high, more space at the sides than above. One per view.
+- Main button: solid ink on every page, no border, 44px high, more space at the sides than above. One per view.
 - Second button: white with a thin grey ring that turns dark on hover.
-- Setup button at the top: dark ink, so it stands out without competing with the blue one. It is there until
-  setup is finished, then Setup becomes a plain menu link.
+- Setup button at the top: a main button until setup is finished, then Setup becomes a plain menu link.
 - Menu: plain grey text. Hover makes it dark. The current page is dark with a 2px line under it. No boxes.
 - Every one has a pressed state and a visible focus ring.
 

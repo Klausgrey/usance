@@ -11,7 +11,7 @@ export function header(element, { me, path }) {
     <a class="brand" href="/" data-key="home"><img src="/logo.svg" width="123" height="26" alt="Usance"></a>
     <nav aria-label="Main">${me && link('/week', 'Week', path)}${isSetUp(me) || path.startsWith('/setup')
       ? link('/setup', 'Setup', path)
-      : html`<a class="button button-dark button-go" href="/setup" data-key="set-up"><span data-label>${me ? 'Finish setup' : html`Set up<span class="wide-only"> your calendar</span>`}</span>${go}</a>`}</nav>`);
+      : html`<a class="button button-go" href="/setup" data-key="set-up"><span data-label>${me ? 'Finish setup' : html`Set up<span class="wide-only"> your calendar</span>`}</span>${go}</a>`}</nav>`);
 }
 
 export function notice(element, isSample) {

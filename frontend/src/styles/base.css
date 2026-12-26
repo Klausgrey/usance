@@ -9,12 +9,12 @@
   --edge-soft: rgb(20 26 36 / 0.2);
   --ink: #1b1e24;
   --muted: #565e69;
+  --press: #000000;      /* the main button under the pointer */
 
   --planned: #ffd04a;
   --planned-light: #fff0c2;
   --approved: #2459d3;
   --approved-dark: #1c49b3;
-  --approved-press: #163c97;
   --approved-light: #dfe8fc;
   --paid: #0f7a4f;
   --paid-light: #d5efe1;
@@ -55,7 +55,7 @@ body {
   min-height: 100vh; display: flex; flex-direction: column;
   background: var(--page); color: var(--ink);
   font: 400 var(--base)/1.5 var(--font);
-  accent-color: var(--approved); caret-color: var(--approved);
+  accent-color: var(--ink); caret-color: var(--ink);
 }
 ::selection { background: var(--planned); color: var(--ink); }
 
@@ -70,7 +70,7 @@ mark { background: var(--planned); color: var(--ink); padding: 0 0.3em; border-r
 a { color: inherit; text-decoration: underline 1px; text-decoration-color: rgb(20 26 36 / 0.4); text-underline-offset: 0.22em; transition: text-decoration-color 120ms ease; }
 a:hover { text-decoration-color: currentColor; }
 
-:focus-visible { outline: 2px solid var(--approved); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 #header nav a:not(.button):focus-visible { outline-offset: 0; border-radius: var(--radius-block); }
 :is(h1, h2, main):focus { outline: none; }
 
@@ -83,30 +83,26 @@ a:hover { text-decoration-color: currentColor; }
 .address { display: block; font-size: var(--small); overflow-wrap: anywhere; font-variant-numeric: tabular-nums slashed-zero; }
 .tick { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Buttons. The main one is blue because pressing it turns a payment blue. No outline, medium weight. */
+/* Buttons. The main one is ink on every page, so blue always means a payment is approved. */
 button { font: inherit; color: inherit; cursor: pointer; }
 .button {
   display: inline-flex; align-items: center; justify-content: center;
   min-height: 44px; padding: 8px 20px;
   border: 0; border-radius: var(--radius-control);
-  background: var(--approved); color: var(--page);
+  background: var(--ink); color: var(--page);
   font-weight: 500; line-height: 1.3; text-decoration: none; text-align: center;
   transition: background-color 120ms ease, box-shadow 120ms ease, transform 160ms var(--ease-out);
 }
-.button:hover { background: var(--approved-dark); }
-.button:active { background: var(--approved-press); transform: scale(0.97); }
+.button:hover { background: var(--press); }
+.button:active { background: var(--press); transform: scale(0.97); }
 .button-plain { background: var(--page); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); }
 .button-plain:hover { background: var(--page); box-shadow: inset 0 0 0 1px var(--ink); }
 .button-plain:active { background: var(--quiet); }
-.button-dark { background: var(--ink); }
-.button-dark:hover { background: #000; }
-.button-dark:active { background: #000; }
 /* A button with an arrow on a white block. The block crosses the button on hover. */
 .button-go { --side: 18px; position: relative; overflow: hidden; padding-inline: var(--side) calc(var(--side) + 32px); }
 .button-go > [data-label] { transition: transform 420ms var(--ease-in-out); }
 .go { position: absolute; inset: 4px; display: flex; justify-content: flex-end; pointer-events: none; transition: transform 420ms var(--ease-in-out); }
-.go i { display: grid; place-items: center; width: 36px; height: 100%; border-radius: var(--radius-block); background: var(--page); color: var(--approved); }
-.button-dark .go i { color: var(--ink); }
+.go i { display: grid; place-items: center; width: 36px; height: 100%; border-radius: var(--radius-block); background: var(--page); color: var(--ink); }
 .go svg { transform: rotate(-45deg); transition: transform 420ms var(--ease-in-out); }
 @media (hover: hover) {
   .button-go:not([aria-disabled='true']):hover > [data-label] { transform: translateX(32px); }
