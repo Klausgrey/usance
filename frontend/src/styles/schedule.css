@@ -18,6 +18,9 @@
 .small-days .small-today { width: 32px; justify-self: center; border-radius: 50%; background: var(--ink); color: var(--page); }
 
 .side-people ul { margin: 4px -12px; }
+.side-people li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.side-people li .text-button { width: auto; padding: 0 12px; color: var(--muted); }
+.side-people li .text-button:hover { background: none; color: var(--ink); }
 .side-people button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 40px; padding: 4px 12px; border: 0; border-radius: var(--radius-field); background: none; text-align: left; overflow-wrap: anywhere; }
 .side-people button .tick { color: var(--muted); }
 .side-people button:hover { background: var(--quiet); }

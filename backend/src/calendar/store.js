@@ -27,6 +27,14 @@ export const rewrite = (id, { name, address, amount, dueAt, expiresAt }) => one(
 
 export const removePlanned = (id) => one(`DELETE FROM payments WHERE id = $1 AND status = 'planned' AND schedule_sent_at IS NULL RETURNING id`, [id]);
 
+/**
+ * What a person may take off their calendar: nothing approved, already cancelled, or refused with its two hours over.
+ * A paid one stays as a record, and an approved one has to be cancelled first.
+ */
+const REMOVABLE = `(status IN ('missed', 'cancelled') OR (status = 'planned' AND schedule_sent_at IS NULL) OR (status = 'not_paid' AND expires_at < now()))`;
+export const isRemovable = async (id) => Boolean(await one(`SELECT 1 FROM payments WHERE id = $1 AND ${REMOVABLE}`, [id]));
+export const removePayment = (id) => one(`DELETE FROM payments WHERE id = $1 AND ${REMOVABLE} RETURNING id`, [id]);
+
 /** Approved, then edited or deleted. The payment loop leaves it alone from now on. */
 export const markChanged = (id) => one(
   `UPDATE payments SET changed = true, updated_at = now() WHERE id = $1 AND status = 'approved' RETURNING *`,

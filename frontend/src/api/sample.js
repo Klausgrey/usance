@@ -87,9 +87,15 @@ export async function getConfig() {
   return { network: 'testnet', google: true, demo: { available: true, asset: 'USDC' } };
 }
 
+/** The same counts the server sends with each person. */
+function me() {
+  const count = (name, status) => state.payments.filter((p) => p.name.toLowerCase() === name.toLowerCase() && p.status === status && !p.changed).length;
+  return copy({ ...state.me, people: state.me.people.map((p) => ({ ...p, planned: count(p.name, 'planned'), approved: count(p.name, 'approved') })) });
+}
+
 export async function getMe() {
   await wait(80);
-  return state.signedIn ? copy(state.me) : null;
+  return state.signedIn ? me() : null;
 }
 
 export async function signIn() {
@@ -108,7 +114,7 @@ export async function connectWallet() {
   state.me.wallet = WALLET;
   state.wallet = 'empty';
   save();
-  return copy(state.me);
+  return me();
 }
 
 export async function fundWallet() {
@@ -127,7 +133,7 @@ export async function saveLimit(amount) {
   await wait();
   state.me.weeklyLimit = amount;
   save();
-  return copy(state.me);
+  return me();
 }
 
 export async function addPerson({ name, address }) {
@@ -135,14 +141,14 @@ export async function addPerson({ name, address }) {
   if (state.me.people.some((p) => p.name.toLowerCase() === name.toLowerCase())) throw new Problem('duplicate_name');
   state.me.people.push({ id: newId(), name, address });
   save();
-  return copy(state.me);
+  return me();
 }
 
 export async function removePerson(personId) {
   await wait();
   state.me.people = state.me.people.filter((p) => p.id !== personId);
   save();
-  return copy(state.me);
+  return me();
 }
 
 const COUNTED = ['approved', 'sending', 'paid'];
@@ -176,6 +182,12 @@ export async function addPayment({ personId, amount, dueAt }) {
   state.payments.push(item);
   save();
   return copy(item);
+}
+
+export async function removePayment(paymentId) {
+  await wait(600);
+  state.payments = state.payments.filter((p) => p.id !== paymentId);
+  save();
 }
 
 export async function approve({ id }) {

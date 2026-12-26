@@ -12,12 +12,13 @@ import { agenda, month, monthRange, smallMonth } from './month.js';
 import { moneyLeft } from './money.js';
 import { panel } from './panel.js';
 import { FIELD_OF, personProblems, showProblems } from './person.js';
-import { limitPanel, peoplePanel, peopleSaved, walletPanel, walletStep } from './settings.js';
+import { limitPanel, peoplePanel, peopleSaved, removePerson, walletPanel, walletStep } from './settings.js';
 
 const rejectedTitle = ({ length }) => (length === 1 ? 'One event can’t be paid' : `${length} events can’t be paid`);
 
 const change = (kind, label, about) => html`<button type="button" class="text-button" data-action="settings" data-kind="${kind}" data-key="${kind}" ${about && html`aria-label="${about}"`}>${label}</button>`;
-const peopleList = (people) => people.map((p) => html`<li><button type="button" data-action="new" data-person="${p.id}" data-key="pay-${p.id}" aria-label="New payment to ${p.name}"><span>${p.name}</span>${plus}</button></li>`);
+const peopleList = (people) => people.map((p) => html`<li><button type="button" data-action="new" data-person="${p.id}" data-key="pay-${p.id}" aria-label="New payment to ${p.name}"><span>${p.name}</span>${plus}</button>
+  <button type="button" class="text-button" data-action="ask-remove-person" data-id="${p.id}" data-key="leave-${p.id}" aria-label="Remove ${p.name}">Remove</button></li>`);
 
 /** Before signing in. Google asks for its button to be used exactly as supplied, so this is their file. */
 const signInPage = ({ config, problem }) => html`<div class="page-top page-in"><h1>Your calendar</h1>
@@ -79,6 +80,7 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
   let openId = null;
   let draft = null; // { day, person, at, from } while a new payment is being written
   let settings = null; // 'people', 'wallet' or 'limit' while that panel is open
+  let leaving = null; // the payment or person we are asking about removing
   let landedId = null;
   let busy = false;
 
@@ -92,7 +94,7 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
         <div class="side-money"></div>
         <section class="side-people" aria-labelledby="people-title"><h2 id="people-title">People you pay</h2>
           <ul></ul>
-          <button type="button" class="text-button" data-action="settings" data-kind="people" data-key="people">Add or change people</button></section>
+          <button type="button" class="text-button" data-action="settings" data-kind="people" data-key="people">Add or remove people</button></section>
         <nav class="small" aria-label="Go to a week"></nav>
         <p class="side-account"><span>${me.email}</span> <button type="button" class="text-button" data-action="sign-out">Sign out</button></p>
       </div>
@@ -134,12 +136,14 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
       // A half written payment is never drawn again, so nothing typed is lost.
       if (paint(side, compose(draft))) paint(side.querySelector('.who-slot'), who({ people: me.people, person: draft.person }));
       preview();
+    } else if (settings === 'people' && me.people.some((p) => p.id === leaving)) {
+      paint(side, removePerson(me.people.find((p) => p.id === leaving)));
     } else if (settings === 'people') {
       paint(side, peoplePanel);
       paint(side.querySelector('.people-saved'), peopleSaved(me.people));
     } else if (settings === 'limit') paint(side, limitPanel(me));
     else if (settings === 'wallet') paint(side, walletPanel({ me, ...data }));
-    else paint(side, open ? panel(open, { isSample, walletStep: walletStep({ me, ...data, needed: open.amount }) }) : '');
+    else paint(side, open ? panel(open, { isSample, isLeaving: leaving === open?.id, walletStep: walletStep({ me, ...data, needed: open.amount }) }) : '');
     paint(root.querySelector('.below'), rejectedEvents(data.rejected) ?? '');
     rejectedLink.hidden = !data.rejected.length;
     rejectedLink.textContent = rejectedTitle(data.rejected);
@@ -187,6 +191,7 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
     openId = id;
     draft = writing;
     settings = kind;
+    leaving = null;
     paint(side, ''); // start clean, even if the same panel opens again
     draw();
     if (!isOpening) {
@@ -227,6 +232,14 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
     }
   };
 
+  /** Asks about removing a payment or a person, or goes back to them when `id` is null. */
+  const askToRemove = (id) => {
+    leaving = id;
+    draw();
+    placePanel(true);
+    side.querySelector(id ? '[data-key="keep"]' : '#panel-title').focus({ preventScroll: true });
+  };
+
   const setMe = (next) => { me = next; updateMe(next); };
 
   draw();
@@ -252,7 +265,28 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
       announce('Address copied.');
     },
     settings: ({ dataset }) => show({ kind: dataset.kind }),
-    remove: (button) => act(async () => setMe(await api.removePerson(button.dataset.id)), 'Removing…')(button),
+    'ask-remove-person': async ({ dataset }) => {
+      const latest = await api.getMe().catch(() => null); // their payments may have changed since the page opened
+      if (signal.aborted) return;
+      if (latest) setMe(latest);
+      if (settings !== 'people') show({ kind: 'people' });
+      askToRemove(dataset.id);
+    },
+    'ask-remove': () => askToRemove(openId),
+    keep: () => askToRemove(null),
+    remove: (button) => act(async () => {
+      setMe(await api.removePerson(button.dataset.id));
+      leaving = null;
+      announce('Removed.');
+    }, 'Removing…')(button),
+    'remove-payment': async (button) => {
+      const id = openId;
+      await act((payment) => api.removePayment(payment.id), 'Removing…')(button);
+      if (signal.aborted || data.payments.some((p) => p.id === id)) return;
+      show({});
+      byKey('new')?.focus({ preventScroll: true });
+      announce('Removed from your calendar.');
+    },
     'sign-out': async () => { await api.signOut(); setMe(null); navigate('/'); },
     reconnect: () => api.signIn(),
     rejected: () => {

@@ -20,6 +20,15 @@ export function proof(payment, isSample) {
 
 const cancelButton = (label, look = '') => html`<button type="button" class="button ${look}" data-action="cancel" data-key="cancel">${label}</button>`;
 
+/** An approved payment has to be cancelled first, and a paid one stays as a record. */
+const isRemovable = (p) => ['planned', 'missed', 'cancelled'].includes(p.status) || (p.status === 'not_paid' && new Date(p.expiresAt) < Date.now());
+
+const removeLink = html`<p><button type="button" class="text-button" data-action="ask-remove" data-key="ask-remove">Remove from calendar</button></p>`;
+
+const removeQuestion = html`<p><strong>Remove this payment?</strong> The event is deleted from your Google “Payments” calendar too.</p>
+  <div class="next"><button type="button" class="button" data-action="remove-payment" data-key="remove-payment">Remove it</button>
+    <button type="button" class="button button-plain" data-action="keep" data-key="keep">Keep it</button></div>`;
+
 /** What approving allows, and nothing more. */
 export const promise = (p) => `The money can only go to this address, for this amount, from ${time(p.dueAt)} to ${time(p.expiresAt)}. It can only go once.`;
 
@@ -39,7 +48,7 @@ function state(payment, { isSample, walletStep }) {
       return html`
         <p class="countdown"><span data-countdown="${payment.dueAt}">${goesOut(payment.dueAt)}</span></p>
         <p>${cancelButton('Cancel this payment', 'button-plain')}</p>
-        <p class="quiet">Deleting the calendar event only stops our server. To cancel for good, use this button and sign with your wallet.</p>`;
+        <p class="quiet">Deleting the calendar event only stops our server. To cancel for good, use this button and sign with your wallet. After that you can remove it from the calendar.</p>`;
     case 'sending':
       return payment.unsure
         ? html`<p>${CHECKING}</p>`
@@ -65,10 +74,10 @@ export const details = (payment) => html`<p class="panel-status look-${lookOf(pa
     <div><dt>${payment.name}’s address</dt><dd class="address">${payment.address}</dd></div>
   </dl>`;
 
-/** The open payment. `walletStep` is what the wallet still needs before it can approve. */
+/** The open payment. `walletStep` is what the wallet still needs before it can approve. `isLeaving` asks before removing it. */
 export function panel(payment, options = {}) {
   return html`${closeButton}
     ${details(payment)}
-    ${state(payment, options)}
+    ${options.isLeaving ? removeQuestion : html`${state(payment, options)}${isRemovable(payment) && removeLink}`}
     <p class="problem" id="panel-problem" role="alert"></p>`;
 }

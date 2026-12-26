@@ -63,7 +63,7 @@ wording, in `frontend/src/lib/copy.js`.
 }
 ```
 
-- `source`: `calendar`, `sheet` or `demo`.
+- `source`: `calendar` or `demo`.
 - `status`: `planned`, `approved`, `sending`, `paid`, `not_paid`, `missed` or `cancelled`.
 - `changed`: an approved event was edited, so the old payment must be cancelled.
 - `unsure`: true while `sending` and the result is unknown.
@@ -80,11 +80,11 @@ wording, in `frontend/src/lib/copy.js`.
   "google": "ok",
   "wallet": null,
   "weeklyLimit": "200",
-  "people": [{ "id": "1", "name": "Bola", "address": "G..." }]
+  "people": [{ "id": "1", "name": "Bola", "address": "G...", "planned": 1, "approved": 0 }]
 }
 ```
 
-`google` is `ok` or `reconnect`. `wallet` and `weeklyLimit` can be null.
+`planned` and `approved` count the payments to that person that haven't gone out yet. `google` is `ok` or `reconnect`. `wallet` and `weeklyLimit` can be null.
 
 ## Requests
 
@@ -104,6 +104,7 @@ wording, in `frontend/src/lib/copy.js`.
 | `DELETE /people/:id` | | Me |
 | `GET /calendar?from=&to=` | | `{ "payments": [Payment], "rejected": [Rejected], "wallet": "ready", "balance": "85", "promised": "7.5", "limit": { "weekly": "200", "used": "45" } }`. Up to six weeks. `used` is for this week, `promised` is the USDC in approved payments that haven't gone out yet. `balance`, `promised` and `wallet` are null with no wallet. `wallet` is `empty` (no test XLM yet), `no_usdc` (can't hold USDC yet) or `ready` |
 | `POST /payments` | `{ "personId", "amount": "20", "dueAt" }` | 201 and a planned Payment. It writes "Pay Bola 20 USDC" in the Payments calendar in Google. The wallet still has to approve it |
+| `DELETE /payments/:id` | | 204. Takes the payment off the calendar and deletes its Google event. An approved one has to be cancelled first, and a paid one stays, so those answer 409 `payment_changed` |
 | `POST /payments/:id/approve/prepare` | | `{ "xdr", "networkPassphrase", "address" }`, where `address` is the wallet that must sign |
 | `POST /payments/:id/approve/submit` | `{ "signedXdr" }` | Payment |
 | `POST /payments/:id/cancel/prepare` | | `{ "xdr", "networkPassphrase", "address" }`, where `address` is the wallet that must sign |

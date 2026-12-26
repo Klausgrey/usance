@@ -16,7 +16,13 @@ function cleanAddress(address) {
 export async function describe(userId) {
   const [{ rows: [user] }, { rows: people }] = await Promise.all([
     pool.query('SELECT * FROM users WHERE id = $1', [userId]),
-    pool.query('SELECT id, name, address FROM people WHERE user_id = $1 ORDER BY created_at', [userId]),
+    pool.query(
+      `SELECT id, name, address,
+         (SELECT count(*)::int FROM payments WHERE user_id = $1 AND lower(payee_name) = lower(people.name) AND status = 'planned') AS planned,
+         (SELECT count(*)::int FROM payments WHERE user_id = $1 AND lower(payee_name) = lower(people.name) AND status IN ('approved', 'sending') AND NOT changed) AS approved
+       FROM people WHERE user_id = $1 ORDER BY created_at`,
+      [userId],
+    ),
   ]);
   return {
     email: user.email,

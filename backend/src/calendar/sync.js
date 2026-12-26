@@ -5,7 +5,7 @@ import { Problem } from '../problem.js';
 import { contractPaymentId, FURTHEST_DUE_MS } from '../stellar/usance.js';
 import { listPeople } from '../users/store.js';
 import { isSame, readEvent, toRejected } from './read.js';
-import { findUser, latestVersion, latestVersions, markChanged, removePlanned, rewrite, saveMarked, saveRejected, unmarkedPaid } from './store.js';
+import { findUser, isRemovable, latestVersion, latestVersions, markChanged, removePayment, removePlanned, rewrite, saveMarked, saveRejected, unmarkedPaid } from './store.js';
 
 const EVERY_MS = 60_000;
 const EVENT_MS = 30 * 60_000; // how long a new event looks in Google Calendar
@@ -144,6 +144,18 @@ export function createCalendarSync(google) {
       if (reason) throw new Error(`Our own event was refused: ${reason.code}`);
       return latestVersion(user.id, made.id);
     },
+
+    /** Takes a payment off the calendar, here and in Google. Google first, or the next read would bring it back. */
+    async remove(user, row) {
+      await reading.get(user.id)?.catch(() => {});
+      if (!await isRemovable(row.id)) throw new Problem('payment_changed', { status: 409 });
+      const newest = await latestVersion(user.id, row.event_id);
+      if (newest.id === row.id) await google.removeEvent(user, row.event_id); // an older version shares its event with a newer one
+      if (!await removePayment(row.id)) throw new Problem('payment_changed', { status: 409 });
+    },
+
+    /** Reads this calendar at the next chance, without waiting for the minute to pass. */
+    soon: (userId) => checked.delete(userId),
 
     /** Before approving: is this still what the event says? If not, update the payment and say so. */
     async confirm(user, row) {

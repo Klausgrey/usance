@@ -40,8 +40,18 @@ export const peoplePanel = html`${title('People you pay')}
   <form id="person" novalidate>${personFields}<button class="button">Save this person</button>${problem}</form>`;
 
 export const peopleSaved = (people) => people.length > 0 && html`<ul class="people">${people.map((p) => html`<li><strong>${p.name}</strong>
-  <button type="button" class="text-button" data-action="remove" data-id="${p.id}" data-key="remove-${p.id}" aria-label="Remove ${p.name}">Remove</button>
+  <button type="button" class="text-button" data-action="ask-remove-person" data-id="${p.id}" data-key="remove-${p.id}" aria-label="Remove ${p.name}">Remove</button>
   <span class="address quiet">${p.address}</span></li>`)}</ul>`;
+
+const payments = (count) => (count === 1 ? '1 payment' : `${count} payments`);
+
+/** Asks first, and says what happens to payments that haven't gone out. */
+export const removePerson = ({ id, name, planned, approved }) => html`${title(`Remove ${name}?`)}
+  ${planned > 0 && html`<p>${payments(planned)} to ${name} ${planned === 1 ? 'isn’t' : 'aren’t'} approved yet, and can’t be paid once ${name} is removed. To delete ${planned === 1 ? 'it' : 'them'} from your Google calendar too, open ${planned === 1 ? 'it' : 'each one'} and remove it first.</p>`}
+  ${approved > 0 && html`<p>${payments(approved)} to ${name} ${approved === 1 ? 'is' : 'are'} already approved and will still go out. To stop ${approved === 1 ? 'it' : 'them'}, open ${approved === 1 ? 'it' : 'each one'} and cancel with your wallet.</p>`}
+  <p>Past payments keep the name.</p>
+  <div class="next"><button type="button" class="button" data-action="remove" data-id="${id}" data-key="remove">Remove ${name}</button>
+    <button type="button" class="button button-plain" data-action="keep" data-key="keep">Keep ${name}</button></div>${problem}`;
 
 export const limitPanel = ({ weeklyLimit }) => html`${title('Weekly limit')}
   <p>We won’t accept approvals that go over this in one week. It catches typing mistakes, like an extra zero.</p>

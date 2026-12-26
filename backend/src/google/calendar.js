@@ -47,6 +47,7 @@ export function createGoogleCalendar(tokenBox) {
       access.delete(user.id);
       return request(user, method, url, body, true);
     }
+    if (response.status === 204) return {}; // done, with nothing to say
     const data = await response.json().catch(() => null);
     if (response.ok && data) return data;
     console.error(`Google Calendar ${method}: ${response.status} ${data?.error?.message ?? ''}`);
@@ -91,5 +92,6 @@ export function createGoogleCalendar(tokenBox) {
 
     addEvent: (user, event) => request(user, 'POST', path('calendars', user.calendar_id, 'events'), event),
     changeEvent: (user, eventId, change) => request(user, 'PATCH', path('calendars', user.calendar_id, 'events', eventId), change),
+    removeEvent: (user, eventId) => request(user, 'DELETE', path('calendars', user.calendar_id, 'events', eventId)),
   };
 }
