@@ -4,8 +4,9 @@ const link = (href, label, path) => html`<a href="${href}" ${path.startsWith(hre
 
 export function header(element, { me, path }) {
   paint(element, html`
-    <div class="brand"><a href="/" data-key="home">Usance</a><p>Usance: the time between agreeing to pay and paying.</p></div>
-    <nav aria-label="Main">${me && link('/week', 'Week', path)}${link('/setup', 'Setup', path)}</nav>`);
+    <a class="brand" href="/" data-key="home">Usance</a>
+    <p class="meaning">Usance: the time between agreeing to pay and paying.</p>
+    <nav aria-label="Main">${link('/setup', 'Setup', path)}${me && link('/week', 'Week', path)}</nav>`);
 }
 
 export function notice(element, isSample) {

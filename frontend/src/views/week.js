@@ -6,13 +6,14 @@ import { html, paint } from '../lib/html.js';
 import { calendarUrl } from '../lib/links.js';
 import { remaining, showAmount } from '../lib/money.js';
 import { calendar } from './calendar.js';
+import { back, forward } from './icons.js';
 import { panel } from './panel.js';
 
 function summary({ balance, limit }) {
   return html`
-    ${balance === null ? 'Connect a wallet to see your balance.' : html`<span>Your balance is <strong>${showAmount(balance)} USDC</strong>.</span>`}
+    ${balance === null ? 'Connect a wallet to see your balance.' : html`<span>Balance <strong>${showAmount(balance)} USDC</strong></span>`}
     ${limit.weekly
-      ? html`<span><strong>${showAmount(remaining(limit.weekly, limit.used))} USDC</strong> is left of this week’s ${showAmount(limit.weekly)} USDC limit.</span>`
+      ? html`<span>Left this week <strong>${showAmount(remaining(limit.weekly, limit.used))} of ${showAmount(limit.weekly)} USDC</strong></span>`
       : html`<span><a href="/setup">Set a weekly limit</a> to catch typing mistakes.</span>`}`;
 }
 
@@ -48,16 +49,18 @@ export async function week(root, { me, query, signal, navigate }) {
   paint(root, html`
     ${me.google === 'reconnect' && html`<div class="alert"><p>Google stopped sharing your calendar with Usance. Payments you already approved are on hold until you reconnect.</p>
       <button type="button" class="button" data-action="reconnect">Reconnect Google</button></div>`}
-    <div class="page-top page-top-week">
-      <h1>${weekTitle(start)}</h1>
-      <nav class="week-nav" aria-label="Weeks">
-        <a class="button button-plain" href="/week?from=${dateKey(addDays(start, -7))}">Earlier</a>
-        ${!isThisWeek && html`<a class="button button-plain" href="/week">This week</a>`}
-        <a class="button button-plain" href="/week?from=${dateKey(addDays(start, 7))}">Later</a>
-      </nav>
-      <p class="summary"></p>
+    <div class="window">
+      <div class="toolbar">
+        <nav class="week-nav" aria-label="Weeks">
+          <a class="pill" href="/week" ${isThisWeek && html`aria-current="page"`}>Today</a>
+          <a class="round" href="/week?from=${dateKey(addDays(start, -7))}" aria-label="Earlier week">${back}</a>
+          <a class="round" href="/week?from=${dateKey(addDays(start, 7))}" aria-label="Later week">${forward}</a>
+        </nav>
+        <h1 class="toolbar-title">${weekTitle(start)}</h1>
+        <p class="summary"></p>
+      </div>
+      <div class="workspace"><div class="workspace-week"></div><aside class="panel" aria-labelledby="panel-title" hidden></aside></div>
     </div>
-    <div class="workspace"><div class="workspace-week"></div><aside class="panel" aria-labelledby="panel-title" hidden></aside></div>
     <div class="below"></div>`);
   const grid = root.querySelector('.workspace-week');
   const side = root.querySelector('.panel');

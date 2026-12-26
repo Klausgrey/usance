@@ -34,16 +34,16 @@ function place(payments, firstHour) {
 
 /**
  * The week. On a narrow space it shows one day at a time, picked with the day buttons.
- * `lead` is content that takes the place of Monday to Thursday, for the landing page.
+ * `picture` draws an example that can't be pressed, for the landing page.
  */
-export function calendar({ start, payments, day, selectedId, landedId, lead, picture = false, range = [8, 18] }) {
+export function calendar({ start, payments, day, selectedId, landedId, picture = false, range = [8, 18] }) {
   const [first, last] = hoursFor(payments, range);
   const days = Array.from({ length: 7 }, (_, i) => {
     const date = addDays(start, i);
     return {
       date,
       key: dateKey(date),
-      today: isSameDay(date, Date.now()),
+      today: !picture && isSameDay(date, Date.now()),
       placed: place(payments.filter((p) => isSameDay(p.dueAt, date)), first),
     };
   });
@@ -52,8 +52,8 @@ export function calendar({ start, payments, day, selectedId, landedId, lead, pic
   const rows = Math.ceil(height / ROW);
 
   return html`
-    <div class="week${lead && ' week-with-lead'}">
-      ${!lead && html`<div class="day-picker" role="group" aria-label="Choose a day">
+    <div class="week${picture && ' week-picture'}">
+      ${!picture && html`<div class="day-picker" role="group" aria-label="Choose a day">
         ${days.map((d) => html`<button type="button" data-action="day" data-day="${d.key}" data-key="day-${d.key}"
           aria-pressed="${d.key === day ? 'true' : 'false'}" aria-label="${longDate(d.date)}, ${d.placed.length === 1 ? '1 payment' : `${d.placed.length} payments`}">
           <span>${shortWeekday(d.date)}</span><strong>${dayNumber(d.date)}</strong>
@@ -66,15 +66,14 @@ export function calendar({ start, payments, day, selectedId, landedId, lead, pic
         <div class="hours" aria-hidden="true">
           ${Array.from({ length: rows }, (_, i) => html`<div>${first + i < 24 && html`<span>${hourLabel(first + i)}</span>`}</div>`)}
         </div>
-        ${lead && html`<div class="lead">${lead}</div>`}
-        ${days.map((d) => html`<section class="day${d.key === day && ' day-shown'}" aria-label="${longDate(d.date)}" ${lead && !d.placed.length && html`aria-hidden="true"`}>
+        ${days.map((d) => html`<section class="day${d.key === day && ' day-shown'}" aria-label="${longDate(d.date)}">
           <h3 class="day-title">${longDate(d.date)}</h3>
           <ul>${d.placed.map(({ payment, top }) => html`<li style="--top:${top}px">
             ${block(payment, { selected: Boolean(selectedId) && payment.id === selectedId, landed: Boolean(landedId) && payment.id === landedId, picture })}</li>`)}</ul>
-          ${d.placed.length === 0 && !lead && html`<p class="day-empty">Nothing to pay on ${weekday(d.date)}.</p>`}
+          ${d.placed.length === 0 && !picture && html`<p class="day-empty">Nothing to pay on ${weekday(d.date)}.</p>`}
         </section>`)}
       </div>
-      <p class="zone">Times are in ${zoneName()}.</p>
+      <p class="zone">${picture ? 'An example week, not real payments.' : `Times are in ${zoneName()}.`}</p>
     </div>`;
 }
 

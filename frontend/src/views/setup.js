@@ -64,13 +64,13 @@ function limit(me) {
 export function setup(root, { config, me: signedIn, signal, updateMe }) {
   let me = signedIn;
 
-  paint(root, html`<div class="page-top"><h1>Setup</h1><p>Do this once. After that, you only need your calendar.</p></div>
+  paint(root, html`<div class="page-setup"><div class="page-top"><h1>Setup</h1><p>Do this once. After that, you only need your calendar.</p></div>
     <div class="steps">
       ${[['google', 'Your calendar'], ['wallet', 'Your wallet'], ['people', 'People you pay'], ['limit', 'Weekly limit']]
         .map(([id, title]) => html`<section aria-labelledby="${id}-title"><h2 id="${id}-title">${title}</h2>
           <div><div data-step="${id}"></div><p class="problem" data-problem="${id}" role="alert"></p></div></section>`)}
     </div>
-    <div class="setup-end"></div>`);
+    <div class="setup-end"></div></div>`);
 
   const step = (id) => root.querySelector(`[data-step="${id}"]`);
   const draw = () => {

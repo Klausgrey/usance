@@ -1,5 +1,6 @@
 import '@fontsource-variable/familjen-grotesk';
 import '@fontsource-variable/atkinson-hyperlegible-next';
+import '@fontsource-variable/shantell-sans';
 import './style.css';
 import { api, isSample } from './api/index.js';
 import { problemText } from './lib/copy.js';
@@ -38,6 +39,7 @@ async function show({ moved = false } = {}) {
   const route = routes.find((r) => r.pattern.test(path));
 
   document.title = route.title;
+  document.body.classList.toggle('on-landing', route.view === landing);
   header(top, { me, path });
   try {
     await route.view(main, {
@@ -75,6 +77,8 @@ setInterval(() => {
 
 notice(document.querySelector('#notice'), isSample);
 header(top, { me, path: window.location.pathname });
+// The first page needs nothing from the server to be read, so it doesn't wait for it.
+if (window.location.pathname === '/') show();
 [config, me] = await Promise.all([
   api.getConfig().catch(({ code }) => ({ google: false, demo: { available: false, reason: { code } } })),
   api.getMe().catch(() => null),

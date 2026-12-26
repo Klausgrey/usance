@@ -14,7 +14,8 @@
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "2.8.0",
     "@fontsource-variable/atkinson-hyperlegible-next": "6.0.0",
-    "@fontsource-variable/familjen-grotesk": "6.0.0"
+    "@fontsource-variable/familjen-grotesk": "6.0.0",
+    "@fontsource-variable/shantell-sans": "6.0.0"
   },
   "devDependencies": {
     "vite": "8.4.6"

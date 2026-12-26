@@ -1,6 +1,6 @@
 import { api, isSample } from '../api/index.js';
 import { problemText, statusWord } from '../lib/copy.js';
-import { dateKey, startOfWeek } from '../lib/dates.js';
+import { dateKey, startOfWeek, weekTitle } from '../lib/dates.js';
 import { announce, onActions, repeat, whileBusy } from '../lib/dom.js';
 import { html, paint } from '../lib/html.js';
 import { calendar, rangeAround } from './calendar.js';
@@ -18,7 +18,10 @@ export async function demo(root, { params, signal, navigate }) {
     <div class="page-top"><h1>Test payment</h1>
       <p>This sample uses our test wallet and a sample calendar event. With your own wallet, we never see your key.</p>
     </div>
-    <div class="workspace workspace-demo"><div class="workspace-week"></div><aside class="panel" aria-labelledby="panel-title"></aside></div>`);
+    <div class="window">
+      <div class="toolbar"><p class="toolbar-title">${weekTitle(startOfWeek(payment.dueAt))}</p></div>
+      <div class="workspace workspace-demo"><div class="workspace-week"></div><aside class="panel" aria-labelledby="panel-title"></aside></div>
+    </div>`);
   const week = root.querySelector('.workspace-week');
   const side = root.querySelector('.panel');
 
