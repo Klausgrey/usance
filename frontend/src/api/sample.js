@@ -214,7 +214,7 @@ export async function cancel({ id }) {
 
 export async function startDemo({ name, amount, note }) {
   await wait();
-  const item = { ...payment('Bola', amount, new Date(), 'planned'), name, note: note || null, tries: { early: null, again: null }, example: false, approvalHash: null };
+  const item = { ...payment('Bola', amount, new Date(), 'planned'), name, note: note || null, tries: { early: null, again: null }, example: false, approvalHash: null, cancelHash: null };
   state.demos.push(item);
   save();
   return copy(item);
@@ -225,7 +225,7 @@ export async function getDemoCalendar(from, to, demoId) {
   await wait(120);
   const inRange = (p) => new Date(p.dueAt) >= from && new Date(p.dueAt) < to;
   const mine = demoId ? advance(find(state.demos, demoId)) : null;
-  const examples = firstState().payments.filter((p) => !p.changed && !p.unsure).map((p, i) => ({ ...p, id: `example-${i}`, tries: { early: null, again: null }, example: true, approvalHash: null }));
+  const examples = firstState().payments.filter((p) => !p.changed && !p.unsure).map((p, i) => ({ ...p, id: `example-${i}`, tries: { early: null, again: null }, example: true, approvalHash: null, cancelHash: null }));
   return { payment: mine, payments: [...examples, ...(mine ? [mine] : [])].filter(inRange), balance: BALANCE, promised: '30' };
 }
 
@@ -247,4 +247,13 @@ export async function approveDemo(demoId) {
   const item = find(state.demos, demoId);
   Object.assign(item, { status: 'approved', approvedAt: Date.now(), dueAt: new Date(Date.now() + DEMO_DELAY).toISOString(), expiresAt: new Date(Date.now() + DEMO_DELAY + 2 * HOUR).toISOString() });
   return advance(item);
+}
+
+export async function cancelDemo(demoId) {
+  await wait(900);
+  const item = find(state.demos, demoId);
+  if (item.status !== 'approved') throw new Problem('payment_changed');
+  item.status = 'cancelled';
+  save();
+  return copy(item);
 }

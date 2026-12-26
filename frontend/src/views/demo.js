@@ -16,9 +16,9 @@ import { FIELD_OF, noteField, showProblems } from './person.js';
 import { onPhone, placeBeside, readView, toolbar } from './workspace.js';
 
 const FINAL = ['paid', 'not_paid', 'missed', 'cancelled'];
-const FAILED = ['not_paid', 'missed', 'cancelled'];
+const FAILED = ['not_paid', 'missed'];
 const WAIT_MS = 20_000; // the server makes a visitor's payment due 20 seconds after they approve it
-const TRY_MS = 7000; // what an early try needs to reach Stellar before the payment is due
+const TRY_MS = 7000; // what an early try or a cancel needs to reach Stellar before the payment is due
 const MOST = '0.5'; // the largest amount the server lets a visitor pay
 
 /** A real testnet payment that was sent before its time, and refused by the contract. */
@@ -47,9 +47,10 @@ const problemsOf = ({ name, amount }) => ({
   amount: isAmount(amount) && toUnits(amount) <= toUnits(MOST) ? '' : `Write an amount above zero, up to ${MOST}.`,
 });
 
-/** Where the visitor's payment is: 1 approve, 2 wait, 3 the end. Writing it was 0. */
+/** Where the visitor's payment is: 1 approve, 2 wait or cancelled, 3 the end. Writing it was 0. */
 function position({ status }) {
   if (status === 'planned') return 1;
+  if (status === 'cancelled') return 2;
   return FINAL.includes(status) ? 3 : 2;
 }
 
@@ -62,11 +63,16 @@ function tryEarly(payment, trying) {
   return !isSample && html`<p class="quiet">Too close to its time to try it early now. ${link(REFUSED, 'See one we tried early', 'refused')}.</p>`;
 }
 
+/** Paid or cancelled, it's gone from the contract, so it can't be paid now. */
 function tryAgain(payment, trying) {
-  if (payment.tries.again) return html`<p><strong>Refused.</strong> The contract pays each payment once, so no more money moved.</p>
-    ${seeOnStellar(payment.tries.again, 'See the refused second try', 'again-proof')}`;
-  return trying === 'again' ? plainButton('twice', 'Asking the contract…', true) : plainButton('twice', 'Try to pay it twice');
+  const isPaid = payment.status === 'paid';
+  if (payment.tries.again) return html`<p><strong>Refused.</strong> ${isPaid ? 'The contract pays each payment once, so no more money moved.' : 'The approval is gone, so the contract has nothing to pay.'}</p>
+    ${seeOnStellar(payment.tries.again, isPaid ? 'See the refused second try' : 'See the refused try', 'again-proof')}`;
+  return trying === 'again' ? plainButton('twice', 'Asking the contract…', true) : plainButton('twice', isPaid ? 'Try to pay it twice' : 'Try to pay it anyway');
 }
+
+/** An approval can be taken back until the payment goes out. */
+const cancelIt = (payment, trying) => !trying && new Date(payment.dueAt) - Date.now() > TRY_MS && plainButton('cancel', 'Cancel this payment');
 
 /** What is happening at the current step, with the one thing to press if there is one. */
 function now(payment, trying) {
@@ -75,14 +81,18 @@ function now(payment, trying) {
       return html`<p>This lets the contract pay ${payment.name} ${money(payment)}, once, and not before its time. We make it due 20 seconds after you approve, so you don’t wait long.</p>
         <p><button type="button" class="button" data-action="approve" data-key="approve">Approve ${money(payment)}</button></p>`;
     case 'approved':
+      if (trying === 'cancel') return plainButton('cancel', 'Cancelling…', true);
       return html`<p class="countdown"><span data-countdown="${payment.dueAt}">${goesOut(payment.dueAt)}</span></p>
-        <div class="wait"><i data-fill></i></div>${tryEarly(payment, trying)}`;
+        <div class="wait"><i data-fill></i></div>${tryEarly(payment, trying)}${cancelIt(payment, trying)}`;
     case 'sending':
       return html`<p>${payment.unsure ? CHECKING : 'It’s on its way. This takes a few seconds.'}</p>${(payment.tries.early || trying === 'early') && tryEarly(payment, trying)}`;
     case 'paid':
       return html`<p>${payment.name} received ${money(payment)} at ${time(payment.paidAt)}.</p>${proof(payment, isSample)}${tryAgain(payment, trying)}`;
+    case 'cancelled':
+      return html`<p>The contract deleted the approval. ${payment.name} gets nothing, and no money left the wallet.</p>
+        ${seeOnStellar(payment.cancelHash, 'See the cancellation on Stellar Expert', 'cancel-proof')}${tryAgain(payment, trying)}`;
     default:
-      return html`<p>${payment.status === 'cancelled' ? 'No money left the wallet.' : why(payment)}</p>`;
+      return html`<p>${why(payment)}</p>`;
   }
 }
 
@@ -93,13 +103,14 @@ const why = ({ reason }) => reasonText(reason?.balance ? { ...reason, balance: c
 function steps(payment, trying) {
   const at = position(payment);
   const failed = FAILED.includes(payment.status);
-  const labels = ['Write it', 'Approve it', 'Wait for its time', failed ? statusWord[payment.status] : 'Paid'];
+  const isCancelled = payment.status === 'cancelled';
+  const labels = isCancelled ? ['Write it', 'Approve it', 'Cancel it'] : ['Write it', 'Approve it', 'Wait for its time', failed ? statusWord[payment.status] : 'Paid'];
   return html`<ol class="track">${labels.map((label, i) => {
-    const isDone = (i < at && payment.status !== 'missed') || (i === 3 && at === 3 && !failed);
+    const isDone = (i < at && payment.status !== 'missed') || (i === 3 && at === 3 && !failed) || isCancelled;
     const icon = isDone ? html`${tick}<span class="sr-only">Done:</span>` : failed && i === 3 && cross;
     return html`<li class="${isDone && 'track-done'}${failed && i === 3 && ' track-failed'}" ${i === at && html`aria-current="step"`}>
       <span class="track-mark">${icon}</span><h3>${label}</h3>${i === at && html`<div class="track-now">${now(payment, trying)}</div>`}
-      ${i === 2 && at === 3 && payment.tries.early && html`<div class="track-now">${seeOnStellar(payment.tries.early, 'See the refused early try', 'early-proof')}</div>`}</li>`;
+      ${i === (isCancelled ? 1 : 2) && FINAL.includes(payment.status) && payment.tries.early && html`<div class="track-now">${seeOnStellar(payment.tries.early, 'See the refused early try', 'early-proof')}</div>`}</li>`;
   })}</ol>`;
 }
 
@@ -150,7 +161,7 @@ export async function demo(root, { config, params, query, signal, navigate }) {
   let small = startOfMonth(asked);
   let openId = null;
   let isWriting = false;
-  let trying = null; // 'early' or 'again' while the contract is being asked
+  let trying = null; // 'early', 'again' or 'cancel' while the contract is being asked
   let landedId = null;
   let busy = false;
 
@@ -269,14 +280,15 @@ export async function demo(root, { config, params, query, signal, navigate }) {
     let problem = null;
     let answer = null;
     try {
-      answer = await api.tryDemo(id, kind);
+      answer = await (kind === 'cancel' ? api.cancelDemo(id) : api.tryDemo(id, kind));
     } catch (error) {
       problem = error;
     }
     if (signal.aborted) return;
     trying = null;
     // The answer to an early try can come after the payment moved on, so only its proof is taken.
-    if (answer) {
+    if (answer && kind === 'cancel') update(answer);
+    else if (answer) {
       update({ ...mine(), tries: answer.tries });
       announce('Refused. No money moved.');
     } else draw();
@@ -293,6 +305,7 @@ export async function demo(root, { config, params, query, signal, navigate }) {
     day: ({ dataset }) => { day = dataset.day; draw(); },
     early: () => ask('early'),
     twice: () => ask('again'),
+    cancel: () => ask('cancel'),
     approve: async (button) => {
       busy = true;
       showProblem(null);

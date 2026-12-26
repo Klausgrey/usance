@@ -220,6 +220,26 @@
           }
         },
         {
+          "name": "6. Cancel it instead",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo/{{demoId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "{{demoId}}",
+                "cancel"
+              ]
+            },
+            "description": "Start another payment with 1 and approve it with 2, then send this within 20 seconds. It's cancelled, and cancelHash is the public transaction. After that, 5 is refused too."
+          }
+        },
+        {
           "name": "6. The demo calendar",
           "request": {
             "method": "GET",

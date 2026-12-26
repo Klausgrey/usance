@@ -77,3 +77,4 @@ export const getDemoCalendar = (from, to, demoId) => request('GET', `/demo/calen
 export const tryDemo = (demoId, kind) => request('POST', `/demo/${id(demoId)}/${kind}`);
 export const getDemo = (demoId) => request('GET', `/demo/${id(demoId)}`);
 export const approveDemo = (demoId) => request('POST', `/demo/${id(demoId)}/approve`);
+export const cancelDemo = (demoId) => request('POST', `/demo/${id(demoId)}/cancel`);

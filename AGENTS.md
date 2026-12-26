@@ -24,6 +24,7 @@ curl -X POST localhost:3000/api/demo/<id>/approve    # status: approved
 curl -X POST localhost:3000/api/demo/<id>/early      # optional, right away: the contract refuses, tries.early is the hash
 curl localhost:3000/api/demo/<id>                    # after about 30 seconds: paid, with a hash
 curl -X POST localhost:3000/api/demo/<id>/again      # refused again, tries.again is the hash
+curl -X POST localhost:3000/api/demo/<id>/cancel     # on another one, within 20 seconds of approving: cancelled, with cancelHash
 ```
 
 Pages only, with sample data and no server: `cd frontend && npm install && npm run dev`.

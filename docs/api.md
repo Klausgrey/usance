@@ -117,11 +117,12 @@ wording, in `frontend/src/lib/copy.js`.
 | `GET /demo/calendar?from&to&id` | | `{ "payment", "payments", "balance", "promised" }`. `id` adds the visitor's own payment |
 | `GET /demo/:id` | | Demo payment |
 | `POST /demo/:id/approve` | | Demo payment, due 20 seconds from now |
+| `POST /demo/:id/cancel` | | Demo payment, `cancelled`, with `cancelHash`. Only while it's approved |
 | `POST /demo/:id/early` | | Demo payment, with `tries.early`, the hash of the refused try |
-| `POST /demo/:id/again` | | Demo payment, with `tries.again`. Only once it's paid |
+| `POST /demo/:id/again` | | Demo payment, with `tries.again`. Only once it's paid or cancelled |
 
-A demo payment is a payment with three more fields: `tries` (`{ "early", "again" }`, hashes or null), `example` (true for
-the ones we made) and `approvalHash`. Examples can't be approved or tried.
+A demo payment is a payment with four more fields: `tries` (`{ "early", "again" }`, hashes or null), `example` (true for
+the ones we made), `approvalHash` and `cancelHash`. Examples can't be approved, cancelled or tried.
 
 `GET /calendar` also reads the calendar when the last read is a minute old. Both approve requests check the event first.
 

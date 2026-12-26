@@ -121,18 +121,32 @@ export function createDemo(keys, { onChange }) {
     });
   }
 
+  /** What a person does in their own wallet, done here with the demo key. `action` is approve or cancel. */
+  async function sign(action, row) {
+    const transaction = await buildSigned(action, row, { seconds: 60 });
+    transaction.sign(keys.demo);
+    try {
+      return await sendSigned(action, row, transaction);
+    } finally {
+      onChange();
+    }
+  }
+
   function approve(id) {
     return inOrder(async () => {
       let row = await find(id);
       if (row.status !== 'planned') return row; // a second click changes nothing
       if (!row.showcase && !row.schedule_sent_at) row = await setDue(id, ...windowFrom(Date.now() + DUE_AFTER_MS)) ?? row;
-      const transaction = await buildSigned('approve', row, { seconds: 60 });
-      transaction.sign(keys.demo);
-      try {
-        return await sendSigned('approve', row, transaction);
-      } finally {
-        onChange();
-      }
+      return sign('approve', row);
+    });
+  }
+
+  function cancel(id) {
+    return inOrder(async () => {
+      const row = await find(id);
+      if (row.status === 'cancelled') return row;
+      if (row.status !== 'approved') throw new Problem('payment_changed', { status: 409 });
+      return sign('cancel', row);
     });
   }
 
@@ -142,6 +156,7 @@ export function createDemo(keys, { onChange }) {
     tries: { early: row.early_hash, again: row.again_hash },
     example: Boolean(row.showcase),
     approvalHash: ['planned', 'missed'].includes(row.status) ? null : row.schedule_hash,
+    cancelHash: row.status === 'cancelled' ? row.cancel_hash : null,
   });
 
   return {
@@ -183,21 +198,27 @@ export function createDemo(keys, { onChange }) {
       return onCalendar(await approve(id));
     },
 
+    /** Takes back an approval before its time. The contract deletes it. */
+    async cancel(id) {
+      await own(id);
+      return onCalendar(await cancel(id));
+    },
+
     /**
-     * Asks the contract to pay before the time (`early`) or a second time (`again`), and keeps the
-     * public refusal. Once each per payment. The one who asks is our second wallet, the one being paid.
+     * Asks the contract to pay before the time (`early`), or after it was paid or cancelled (`again`), and
+     * keeps the public refusal. Once each per payment. The one who asks is our second wallet, the one being paid.
      */
     async attempt(id, kind) {
       const row = await own(id);
       const saved = { early: row.early_hash, again: row.again_hash }[kind];
       if (saved) return onCalendar(row);
-      if (row.status !== { early: 'approved', again: 'paid' }[kind] || trying.has(id)) throw new Problem('payment_changed', { status: 409 });
+      if (!{ early: ['approved'], again: ['paid', 'cancelled'] }[kind].includes(row.status) || trying.has(id)) throw new Problem('payment_changed', { status: 409 });
       trying.add(id);
       try {
         const { code, hash, status, at } = await inTurn(() => sendRefused(keys.demoPayee, contractFor(asset).id, row.contract_payment_id));
         // Only a refusal for the right reason is proof. One that arrived after the due time isn't.
         if (kind === 'early' && (code !== 'too_early' || at >= row.due_at)) throw new Problem('too_late_to_try', { status: 409 });
-        if (status !== 'FAILED') throw new Problem('server', { status: 502 });
+        if (status !== 'FAILED' || (kind === 'again' && code !== 'used')) throw new Problem('server', { status: 502 });
         return onCalendar(await saveTry(id, kind, hash));
       } finally {
         trying.delete(id);

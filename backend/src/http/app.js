@@ -38,6 +38,7 @@ export function createApp({ demo, payments, signIn }) {
   api.get('/demo/calendar', async (req, res) => res.json(await demo.calendar(req.query)));
   api.get('/demo/:id', async (req, res) => res.json(await demo.get(req.params.id)));
   api.post('/demo/:id/approve', async (req, res) => res.json(await demo.approve(req.params.id)));
+  api.post('/demo/:id/cancel', async (req, res) => res.json(await demo.cancel(req.params.id)));
   api.post('/demo/:id/early', async (req, res) => res.json(await demo.attempt(req.params.id, 'early')));
   api.post('/demo/:id/again', async (req, res) => res.json(await demo.attempt(req.params.id, 'again')));
 
