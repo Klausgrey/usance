@@ -21,7 +21,12 @@ export function cleanName(name) {
 /** What the page sees. docs/api.md describes it. */
 export async function describe(userId) {
   const [{ rows: [user] }, { rows: people }] = await Promise.all([
-    pool.query('SELECT * FROM users WHERE id = $1', [userId]),
+    pool.query(
+      `SELECT *,
+         (SELECT count(*)::int FROM payments WHERE user_id = $1 AND payer_address = users.wallet AND status IN ('approved', 'sending') AND NOT changed) AS wallet_approved
+       FROM users WHERE id = $1`,
+      [userId],
+    ),
     pool.query(
       `SELECT id, name, address,
          (SELECT count(*)::int FROM payments WHERE user_id = $1 AND lower(payee_name) = lower(people.name) AND status = 'planned') AS planned,
@@ -34,6 +39,7 @@ export async function describe(userId) {
     email: user.email,
     google: user.google_token ? 'ok' : 'reconnect',
     wallet: user.wallet,
+    walletApproved: user.wallet_approved,
     weeklyLimit: user.weekly_limit && fromUnits(user.weekly_limit),
     people,
   };
@@ -59,6 +65,11 @@ export async function saveGoogleUser({ googleId, email, timeZone, refreshToken }
 
 export async function saveWallet(userId, address) {
   await pool.query('UPDATE users SET wallet = $2 WHERE id = $1', [userId, cleanAddress(address)]);
+}
+
+/** Payments they already approved keep their own payer address, so those still go out. */
+export async function removeWallet(userId) {
+  await pool.query('UPDATE users SET wallet = NULL WHERE id = $1', [userId]);
 }
 
 export async function saveLimit(userId, amount) {

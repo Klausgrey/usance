@@ -85,12 +85,13 @@ wording, in `frontend/src/lib/copy.js`.
   "email": "you@example.com",
   "google": "ok",
   "wallet": null,
+  "walletApproved": 0,
   "weeklyLimit": "200",
   "people": [{ "id": "1", "name": "Bola", "address": "G...", "planned": 1, "approved": 0 }]
 }
 ```
 
-`planned` and `approved` count the payments to that person that haven't gone out yet. `google` is `ok` or `reconnect`. `wallet` and `weeklyLimit` can be null.
+`planned` and `approved` count the payments to that person that haven't gone out yet. `walletApproved` counts the approved payments still to go out from the connected wallet. `google` is `ok` or `reconnect`. `wallet` and `weeklyLimit` can be null.
 
 ## Requests
 
@@ -102,6 +103,7 @@ wording, in `frontend/src/lib/copy.js`.
 | `GET /auth/google?zone=Africa/Lagos` | | Redirects to Google, then back to `/calendar`. If it went wrong, `/calendar?problem=` with `google_declined`, `google_permission`, `google_failed`, `google_down` or `google_reconnect` |
 | `POST /auth/logout` | | 204 |
 | `PUT /me/wallet` | `{ "address" }` | Me |
+| `DELETE /me/wallet` | | Me, with `wallet` null. Payments already approved from it still go out, and that wallet can still cancel them |
 | `POST /me/wallet/fund` | | 204. Free test XLM from Friendbot, if the wallet has none |
 | `POST /me/wallet/usdc/prepare` | | `{ "xdr", "networkPassphrase", "address" }`: the transaction that lets the wallet hold USDC |
 | `POST /me/wallet/usdc/submit` | `{ "signedXdr" }` | 204 |

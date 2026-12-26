@@ -2,6 +2,8 @@
 // the numbers; this file turns them into plain words.
 import { showAmount } from './money.js';
 
+export const shortAddress = (address) => `${address.slice(0, 4)}…${address.slice(-4)}`;
+
 export const statusWord = {
   planned: 'Planned',
   approved: 'Approved',
@@ -67,7 +69,8 @@ const problems = {
   wallet_failed: () => 'The wallet couldn’t sign this. Unlock it, set it to testnet and try again.',
   connect_closed: () => 'No wallet connected yet. You can do this whenever you’re ready.',
   connect_failed: () => 'The wallet didn’t connect. Unlock it, set it to testnet and try again.',
-  wrong_wallet: () => 'That’s a different wallet from the one you saved. Switch accounts in your wallet and try again.',
+  wrong_wallet: (p) => `This needs the wallet ${shortAddress(p.address)}. Switch to that account in your wallet and try again.`,
+  same_wallet: () => 'That’s the wallet you already had. To use another one, switch accounts in your wallet first, then try again.',
   demo_low: () => 'Our test wallet is running low, so the demo is paused. Please try again later.',
   demo_daily_cap: () => 'The demo has reached its limit for today. Please try again tomorrow.',
   demo_later_full: () => 'Too much of our test money is already waiting for later payments. Pick “In 20 seconds” for this one.',

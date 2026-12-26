@@ -6,7 +6,7 @@ import { Problem } from '../problem.js';
 import { endSession, requireUser } from '../users/session.js';
 import { UUID } from '../uuid.js';
 import { googleRoutes } from './google.js';
-import { addPerson, describe, removePerson, saveLimit, saveWallet } from '../users/store.js';
+import { addPerson, describe, removePerson, removeWallet, saveLimit, saveWallet } from '../users/store.js';
 
 const PAGES = fileURLToPath(new URL('../../../frontend/dist/', import.meta.url));
 
@@ -52,6 +52,7 @@ export function createApp({ demo, payments, signIn }) {
   const me = async (req, res) => res.json(await describe(req.user.id));
   api.get('/me', requireUser, me);
   api.put('/me/wallet', requireUser, async (req, res) => { await saveWallet(req.user.id, req.body?.address); await me(req, res); });
+  api.delete('/me/wallet', requireUser, async (req, res) => { await removeWallet(req.user.id); await me(req, res); });
   api.post('/me/wallet/fund', requireUser, async (req, res) => { await fundWallet(req.user); res.status(204).end(); });
   api.post('/me/wallet/usdc/prepare', requireUser, async (req, res) => res.json(await prepareUsdc(req.user)));
   api.post('/me/wallet/usdc/submit', requireUser, async (req, res) => { await submitUsdc(req.user, req.body?.signedXdr); res.status(204).end(); });

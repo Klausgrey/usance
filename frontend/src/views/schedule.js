@@ -1,5 +1,6 @@
 import '../styles/schedule.css';
 import { api, isSample } from '../api/index.js';
+import { Problem } from '../api/problem.js';
 import { problemText, rejectionText, statusWord } from '../lib/copy.js';
 import { addMonths, dateKey, longDate, startOfMonth, time } from '../lib/dates.js';
 import { announce, onActions, repeat, whileBusy } from '../lib/dom.js';
@@ -12,7 +13,7 @@ import { agenda, month, smallMonth } from './month.js';
 import { moneyLeft } from './money.js';
 import { panel } from './panel.js';
 import { FIELD_OF, personProblems, showProblems } from './person.js';
-import { limitPanel, peoplePanel, peopleSaved, removePerson, walletPanel, walletStep } from './settings.js';
+import { disconnectWallet, limitPanel, peoplePanel, peopleSaved, removePerson, walletPanel, walletStep } from './settings.js';
 import { onPhone, placeBeside, readView, toolbar } from './workspace.js';
 
 const rejectedTitle = ({ length }) => (length === 1 ? 'One event can’t be paid' : `${length} events can’t be paid`);
@@ -58,7 +59,7 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
   let openId = null;
   let draft = null; // { day, person, at, from } while a new payment is being written
   let settings = null; // 'people', 'wallet' or 'limit' while that panel is open
-  let leaving = null; // the payment or person we are asking about removing
+  let leaving = null; // the payment, person or wallet we are asking about removing
   let landedId = null;
   let busy = false;
 
@@ -108,6 +109,7 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
       paint(side, peoplePanel);
       paint(side.querySelector('.people-saved'), peopleSaved(me.people));
     } else if (settings === 'limit') paint(side, limitPanel(me));
+    else if (settings === 'wallet' && me.wallet && leaving === me.wallet) paint(side, disconnectWallet(me));
     else if (settings === 'wallet') paint(side, walletPanel({ me, ...data }));
     else paint(side, open ? panel(open, { isSample, isLeaving: leaving === open?.id, walletStep: walletStep({ me, ...data, needed: open.amount }) }) : '');
     paint(root.querySelector('.below'), rejectedEvents(data.rejected) ?? '');
@@ -191,7 +193,7 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
       if (signal.aborted) return;
       const place = root.querySelector('#panel-problem');
       place.textContent = problemText(error);
-      place.classList.toggle('quiet', error.code === 'connect_closed'); // closing the wallet is a choice, not a fault
+      place.classList.toggle('quiet', ['connect_closed', 'same_wallet'].includes(error.code)); // a choice, not a fault
       placePanel(true); // The panel just grew. Keep the reason on screen.
     } finally {
       busy = false;
@@ -205,6 +207,12 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
     placePanel(true);
     side.querySelector(id ? '[data-key="keep"]' : '#panel-title').focus({ preventScroll: true });
   };
+
+  const disconnect = act(async () => {
+    setMe(await api.disconnectWallet());
+    leaving = null;
+    announce('Wallet disconnected.');
+  }, 'Disconnecting…');
 
   const setMe = (next) => { me = next; updateMe(next); };
 
@@ -222,7 +230,19 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
     day: (button) => { day = button.dataset.day; draw(); },
     approve: act(api.approve, 'Check your wallet…'),
     cancel: act(api.cancel, 'Check your wallet…'),
-    connect: act(async () => setMe(await api.connectWallet()), 'Check your wallet…'),
+    connect: act(async () => {
+      const before = me.wallet;
+      setMe(await api.connectWallet());
+      if (before && before === me.wallet) throw new Problem('same_wallet');
+    }, 'Check your wallet…'),
+    'ask-disconnect': async (button) => {
+      const latest = await api.getMe().catch(() => null); // a payment may have gone out since the page opened
+      if (signal.aborted) return;
+      if (latest) setMe(latest);
+      if (me.walletApproved > 0) askToRemove(me.wallet);
+      else disconnect(button);
+    },
+    disconnect: (button) => disconnect(button),
     fund: act(api.fundWallet, 'Getting test XLM…'),
     'add-usdc': act(api.addUsdc, 'Check your wallet…'),
     copy: async (button) => {

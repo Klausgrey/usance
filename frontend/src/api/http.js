@@ -1,6 +1,6 @@
 // The real server. docs/api.md lists every request and answer used here.
 import { Problem } from './problem.js';
-import { connect, sign } from './wallet.js';
+import { connect, forget, sign } from './wallet.js';
 
 async function request(method, path, body) {
   let response;
@@ -43,6 +43,12 @@ export const signOut = () => request('POST', '/auth/logout');
 
 export async function connectWallet() {
   return request('PUT', '/me/wallet', { address: await connect() });
+}
+
+export async function disconnectWallet() {
+  const me = await request('DELETE', '/me/wallet');
+  await forget().catch(() => {}); // the server has already let go of it
+  return me;
 }
 
 /** Friendbot's free test XLM, which pays Stellar's fees. */

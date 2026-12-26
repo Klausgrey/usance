@@ -10,8 +10,6 @@ const title = (text) => html`${closeButton}<h2 id="panel-title" tabindex="-1" da
 const problem = html`<p class="problem" id="panel-problem" role="alert"></p>`;
 const button = (action, label, look = '') => html`<p><button type="button" class="button ${look}" data-action="${action}" data-key="${action}">${label}</button></p>`;
 
-export const shortAddress = (address) => `${address.slice(0, 4)}…${address.slice(-4)}`;
-
 /**
  * The next thing the wallet needs before it can pay, with the button that fixes it. Null when it is ready.
  * `needed` is the amount of the open payment.
@@ -33,7 +31,8 @@ export function walletStep({ me, wallet, balance, needed }) {
 export const walletPanel = (state) => html`${title('Your wallet')}
   ${state.me.wallet && html`<dl><div><dt>Address</dt><dd class="address">${state.me.wallet}</dd></div></dl>`}
   ${walletStep(state) ?? html`<p>Ready. Payments come out of this wallet, and only after you approve them in it.</p>`}
-  ${state.me.wallet && button('connect', 'Use a different wallet', 'button-plain')}${problem}`;
+  ${state.me.wallet && html`${button('connect', 'Use a different wallet', 'button-plain')}
+    ${button('ask-disconnect', 'Disconnect', 'button-plain')}`}${problem}`;
 
 export const peoplePanel = html`${title('People you pay')}
   <div class="people-saved"></div>
@@ -44,6 +43,12 @@ export const peopleSaved = (people) => people.length > 0 && html`<ul class="peop
   <span class="address quiet">${p.address}</span></li>`)}</ul>`;
 
 const payments = (count) => (count === 1 ? '1 payment' : `${count} payments`);
+
+/** Only asked when approved payments are still to come, because disconnecting doesn't stop them. */
+export const disconnectWallet = ({ walletApproved: count }) => html`${title('Disconnect your wallet?')}
+  <p>${payments(count)} from this wallet ${count === 1 ? 'is' : 'are'} already approved and will still go out. To stop ${count === 1 ? 'it' : 'them'}, open ${count === 1 ? 'it' : 'each one'} in the calendar and cancel with this wallet. You can do that after disconnecting too.</p>
+  <div class="next"><button type="button" class="button" data-action="disconnect" data-key="disconnect">Disconnect</button>
+    <button type="button" class="button button-plain" data-action="keep" data-key="keep">Keep it connected</button></div>${problem}`;
 
 /** Asks first, and says what happens to payments that haven't gone out. */
 export const removePerson = ({ id, name, planned, approved }) => html`${title(`Remove ${name}?`)}

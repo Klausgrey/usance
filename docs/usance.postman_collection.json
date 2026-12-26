@@ -404,6 +404,30 @@
           }
         },
         {
+          "name": "Disconnect my wallet",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/wallet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "wallet"
+              ]
+            },
+            "description": "Forgets the wallet. Payments you already approved still go out, and the same wallet can still cancel them."
+          }
+        },
+        {
           "name": "Get free test XLM",
           "request": {
             "method": "POST",

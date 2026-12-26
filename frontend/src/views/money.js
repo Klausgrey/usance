@@ -1,6 +1,6 @@
 import { html } from '../lib/html.js';
 import { remaining, showAmount, toUnits } from '../lib/money.js';
-import { shortAddress } from './settings.js';
+import { shortAddress } from '../lib/copy.js';
 
 // The top of the calendar's sidebar: what is in the wallet, what is free to spend, and what is left this week.
 

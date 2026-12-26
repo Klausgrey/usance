@@ -90,7 +90,8 @@ export async function getConfig() {
 /** The same counts the server sends with each person. */
 function me() {
   const count = (name, status) => state.payments.filter((p) => p.name.toLowerCase() === name.toLowerCase() && p.status === status && !p.changed).length;
-  return copy({ ...state.me, people: state.me.people.map((p) => ({ ...p, planned: count(p.name, 'planned'), approved: count(p.name, 'approved') })) });
+  const walletApproved = state.me.wallet ? state.payments.filter((p) => p.status === 'approved' && !p.changed).length : 0;
+  return copy({ ...state.me, walletApproved, people: state.me.people.map((p) => ({ ...p, planned: count(p.name, 'planned'), approved: count(p.name, 'approved') })) });
 }
 
 export async function getMe() {
@@ -113,6 +114,13 @@ export async function connectWallet() {
   await wait();
   state.me.wallet = WALLET;
   state.wallet = 'empty';
+  save();
+  return me();
+}
+
+export async function disconnectWallet() {
+  await wait();
+  state.me.wallet = null;
   save();
   return me();
 }

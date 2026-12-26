@@ -52,11 +52,22 @@ export async function sign(xdr, { networkPassphrase, address }) {
   try {
     const kit = await loadKit();
     // After a page reload the kit may have forgotten the wallet, so ask again.
-    const current = await kit.getAddress().catch(() => kit.authModal());
-    if (current.address !== address) throw new Problem('wrong_wallet');
+    let current = await kit.getAddress().catch(() => kit.authModal());
+    // The kit remembers an address. They may have switched accounts since, so look in the wallet itself.
+    if (current.address !== address) current = await kit.fetchAddress();
+    if (current.address !== address) {
+      await kit.disconnect(); // so the next try lets them choose a wallet again
+      throw new Problem('wrong_wallet', { address });
+    }
     const { signedTxXdr } = await kit.signTransaction(xdr, { networkPassphrase, address });
     return signedTxXdr;
   } catch (error) {
     throw toProblem(error);
   }
+}
+
+/** Makes this browser forget the wallet. */
+export async function forget() {
+  const kit = await loadKit();
+  await kit.disconnect();
 }
