@@ -24,23 +24,45 @@ colours, logo or artwork.
 
 ## Type
 
-Familjen Grotesk (`--display`) for headings, dates and amounts. Atkinson Hyperlegible Next
-(`--body`) for the rest. Sizes and spaces come from the tokens.
+One family, Asap (`--font`), at three weights: 400 for reading, 500 for headings, buttons and values,
+600 only for the name on a payment block. Six sizes, all tokens. A headline gets its strength from size, not
+weight. Times and money use digits of equal width. Never tighten the spacing of small text.
 
-## Shape
+## Space
 
-`--radius-block` (6px) for payment blocks and fields, `--radius` (10px) for buttons and panels. Nothing is a pill
-except "Today" and the round date, as in a calendar. Flat colour. A shadow only on something that
-really floats above the page, such as the open payment on top of the calendar.
+Everything comes from 4, 8, 12, 16, 24, 32, 48, 64, 96, 128. Things that belong together sit at 4 to 16,
+separate groups at 24 to 48, and landing sections at 128 (96 on a tablet, 64 on a phone). More space above a
+heading than below it.
+
+## Lines and shape
+
+Before drawing a line, try space, then a background tint. Lines are allowed for the hours of a calendar and
+the edges of a form field. No lines between page sections or under rows of text.
+Corners: 5px payment blocks, 8px buttons and fields, 12px panels. Flat colour. A shadow only
+on something that floats above the page.
+
+## Buttons and menu
+
+- Main button: solid blue, no border, 44px high, more space at the sides than above. One per view.
+- Second button: white with a thin grey ring that turns dark on hover.
+- Menu: plain grey text. Hover makes it dark. The current page is dark with a 2px line under it. No boxes.
+- Every one has a pressed state and a visible focus ring.
 
 ## Motion
 
-Tokens: `--ease-out`, `--ease-in-out`, `--ease-settle`. Only `transform`, `opacity` and `clip-path`.
-- **Landing** has the delight budget: blocks drop, slide and click into the grid in their colours.
-- **In the app** motion only shows a change: a panel opens from the block, a block fills as it is
-  approved or paid. Under 300ms, except the paid moment, which may take 700ms.
-- Nothing loops for ever, nothing moves while someone is reading it, and sections don't fade up on scroll.
-- Reduced motion: show the final state, with at most a short fade. `(hover: hover)` gates hover movement.
+Start from motion that people already admire. Link it here. Don't invent a new one.
+
+| Where | What we took | From |
+|---|---|---|
+| Typed line becomes an event | the sentence splits and its words travel to their places | Fantastical, flexibits.com/fantastical |
+| Pressing Approve | the button gives a little (scale 0.97), then fills with a `clip-path` | Emil Kowalski, emilkowal.ski/ui/building-a-hold-to-delete-component |
+| "20" rolls into place | each digit turns in its own column | NumberFlow, number-flow.barvian.me |
+| Words fly in an arc | across and down use different curves | Google identity, design.google/library/evolving-google-identity |
+| Block lands | real springs written as CSS `linear()` | Josh Comeau, joshwcomeau.com, and Material 3 springs |
+
+Only `transform`, `opacity` and `clip-path` move. The landing example plays once and has a replay button.
+In the app, motion only shows a change and stays under 400ms, apart from the moment a payment is paid.
+Reduced motion shows the finished picture.
 
 ## Words
 
@@ -61,3 +83,8 @@ Sentence case, short sentences, plain English, no crypto slang. Say what happens
 11. Made-up numbers, testimonials, logos of customers, or a control that does nothing
 12. Default fonts, light grey text that is hard to read, text over 75 characters wide
 13. Missing states: no focus ring, no loading, empty, error or phone layout
+14. A line around or under everything, the same padding everywhere, a heavy tight headline in a trendy grotesk
+    (Space Grotesk, Inter, Geist, Instrument Serif)
+15. A tinted box behind an ordinary menu link
+
+The sources for the type and spacing rules are in the research report, "Type and spacing that look designed".
