@@ -1,7 +1,7 @@
 // The calls our contract understands, as operations ready to put in a transaction.
 import { createHash } from 'node:crypto';
 import { Address, Contract, nativeToScVal, scValToNative } from './sdk.js';
-import { Refused, build, server } from './network.js';
+import { build, patiently, Refused, server } from './network.js';
 
 /** How long the token permission lasts, in ledgers. One ledger is about 5 seconds, so about 170 days. */
 const PERMISSION_LEDGERS = 3_000_000;
@@ -51,7 +51,8 @@ export function contractPaymentId({ userId, source, sourceId, version }) {
 }
 
 const read = async (reader, operation) => {
-  const simulation = await server.simulateTransaction(await build(reader, operation));
+  const question = await build(reader, operation);
+  const simulation = await patiently(() => server.simulateTransaction(question));
   if (simulation.error) throw new Refused(simulation);
   return scValToNative(simulation.result.retval);
 };

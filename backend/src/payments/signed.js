@@ -4,14 +4,14 @@
 import { Problem } from '../problem.js';
 import { contractFor } from '../stellar/contracts.js';
 import { refusalFrom } from '../stellar/errors.js';
-import { PASSPHRASE, Refused, hashOf, lookUp, prepare, server, submit, validUntil } from '../stellar/network.js';
+import { PASSPHRASE, Refused, hashOf, lookUp, patiently, prepare, server, submit, validUntil } from '../stellar/network.js';
 import { Transaction, TransactionBuilder } from '../stellar/sdk.js';
 import { cancelOperation, scheduleOperation } from '../stellar/usance.js';
 import { clearSigned, findPayment, finishSigned, markSignedSent, saveSigned } from './store.js';
 
 const operations = {
   async approve(row) {
-    const { sequence } = await server.getLatestLedger();
+    const { sequence } = await patiently(() => server.getLatestLedger());
     return scheduleOperation(contractFor(row.asset).id, row.payer_address, [{
       id: row.contract_payment_id,
       payee: row.payee_address,

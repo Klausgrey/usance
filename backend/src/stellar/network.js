@@ -5,9 +5,24 @@ export const PASSPHRASE = Networks.TESTNET;
 export const USDC_ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5'; // Circle's test USDC
 export const server = new rpc.Server(process.env.STELLAR_RPC_URL || 'https://soroban-testnet.stellar.org');
 
+/** The public test server is sometimes too busy to answer. These answers mean "ask again soon". */
+const isBusy = (error) => error?.code === -32004 || [429, 503].includes(error?.response?.status);
+
+/** Asks again a few times if the server is busy. Only for work that is safe to repeat. */
+export async function patiently(work) {
+  for (let wait = 500; ; wait *= 2) {
+    try {
+      return await work();
+    } catch (error) {
+      if (!isBusy(error) || wait > 4000) throw error;
+      await new Promise((resolve) => { setTimeout(resolve, wait); });
+    }
+  }
+}
+
 /** Stops the program if the RPC server belongs to any network except testnet. */
 export async function requireTestnet() {
-  const { passphrase } = await server.getNetwork();
+  const { passphrase } = await patiently(() => server.getNetwork());
   if (passphrase !== PASSPHRASE) throw new Error('Usance only runs on Stellar testnet. Check STELLAR_RPC_URL.');
 }
 
@@ -33,7 +48,7 @@ export async function accountExists(address) {
 
 /** An unsigned transaction with one operation. */
 export async function build(source, operation, { seconds = 60, sorobanData, fee = BASE_FEE } = {}) {
-  const account = await server.getAccount(source);
+  const account = await patiently(() => server.getAccount(source));
   const builder = new TransactionBuilder(account, { fee, networkPassphrase: PASSPHRASE })
     .addOperation(operation)
     .setTimeout(seconds);
@@ -50,7 +65,8 @@ export const validUntil = (transaction) => new Date(Number(transaction.timeBound
  */
 export async function submit(transaction) {
   const hash = hashOf(transaction);
-  const sent = await server.sendTransaction(transaction);
+  // Sending the same signed transaction again is safe: the network accepts each one only once.
+  const sent = await patiently(() => server.sendTransaction(transaction));
   if (sent.status === 'ERROR') return { hash, status: 'REFUSED', result: sent };
   const result = await server.pollTransaction(hash, { attempts: 40, sleepStrategy: () => 1000 });
   return { hash, status: result.status, result };
@@ -81,7 +97,7 @@ export class Refused extends Error {
 /** Builds a contract call and does a dry run, which also works out its storage and fee. */
 export async function prepare(source, operation, options) {
   const built = await build(source, operation, options);
-  const simulation = await server.simulateTransaction(built);
+  const simulation = await patiently(() => server.simulateTransaction(built));
   if (rpc.Api.isSimulationError(simulation)) throw new Refused(simulation);
   return rpc.assembleTransaction(built, simulation).build();
 }
