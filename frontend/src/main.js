@@ -1,7 +1,9 @@
 import '@fontsource-variable/familjen-grotesk';
 import '@fontsource-variable/atkinson-hyperlegible-next';
-import '@fontsource-variable/shantell-sans';
-import './style.css';
+import './styles/base.css';
+import './styles/calendar.css';
+import './styles/landing.css';
+import './styles/setup.css';
 import { api, isSample } from './api/index.js';
 import { problemText } from './lib/copy.js';
 import { onActions } from './lib/dom.js';
@@ -39,7 +41,6 @@ async function show({ moved = false } = {}) {
   const route = routes.find((r) => r.pattern.test(path));
 
   document.title = route.title;
-  document.body.classList.toggle('on-landing', route.view === landing);
   header(top, { me, path });
   try {
     await route.view(main, {

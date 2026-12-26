@@ -1,0 +1,112 @@
+/* The dark calendar window. Inside it the same names mean the dark colours. */
+.window {
+  --page: #131417; --quiet: #212327; --line: #303339; --text: #eceef1; --pencil: #adb3bc;
+  --pen: #a8bdf7; --failed: #ffab98; --failed-light: #40211b;
+  padding: 12px 16px 16px; border-radius: var(--round); background: var(--page); color: var(--text);
+  box-shadow: 0 24px 60px -20px rgb(60 20 20 / 0.45);
+}
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 52px; padding: 0 4px 10px; }
+.toolbar-title { font: 500 var(--large)/1.2 var(--display); letter-spacing: 0; }
+.week-nav { display: flex; align-items: center; gap: 4px; }
+.pill, .round { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 999px; text-decoration: none; }
+.pill { margin-right: 6px; padding: 0 22px; border: 1px solid var(--pencil); font-weight: 600; }
+.round { width: 44px; }
+.pill:hover, .round:hover { background: var(--quiet); }
+
+/* The calendar */
+.week { container: week / inline-size; font-variant-numeric: tabular-nums; }
+.week-head, .week-body { display: grid; grid-template-columns: 3.5rem repeat(7, minmax(0, 1fr)); }
+.week-head div { padding: 4px 4px 12px; text-align: center; font: 500 var(--small)/1.2 var(--display); color: var(--pencil); }
+.week-head div:first-child { grid-column: 2; }
+.week-head strong { display: grid; place-items: center; width: 44px; height: 40px; margin: 2px auto 0; border-radius: 999px; font-size: 1.5rem; font-weight: 500; color: var(--text); }
+.week-head .today strong { background: var(--pen); color: #15161a; }
+.week-body { position: relative; height: var(--height); margin-top: 0; }
+.hours { position: absolute; inset: 0; }
+.hours div { height: var(--row); border-top: 1px solid var(--line); }
+.hours span { display: inline-block; padding-top: 4px; font-size: 0.8125rem; line-height: 1; color: var(--pencil); }
+.day { position: relative; border-left: 1px solid var(--line); }
+.day:first-of-type { grid-column: 2; }
+.day li { position: absolute; top: var(--top); left: 3px; right: 3px; height: 124px; }
+.day-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.day-empty, .day-picker { display: none; }
+.zone { margin-top: 8px; font-size: var(--small); color: var(--pencil); }
+
+/* One payment */
+.block {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start;
+  width: 100%; height: 100%; padding: 8px 9px; overflow: hidden; text-align: left;
+  border: 0; border-radius: var(--radius); background: var(--planned-block); color: #15161a;
+  font-size: var(--small); line-height: 1.25;
+}
+.block > * { position: relative; flex: none; }
+.block-name, .block-amount { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 1.0625rem/1.25 var(--display); }
+.block-amount { font-weight: 500; }
+.block-time { font-size: 0.8125rem; }
+.block-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; margin-top: auto; font-size: 0.875rem; }
+.block mark { padding: 0 0.35em; border-radius: 4px; background: #15161a; color: #fff; white-space: nowrap; }
+.block-approved { background: var(--approved-block); }
+.block-paid { background: var(--paid-block); }
+.block-failed { background: var(--failed-block); }
+.block-cancelled { background: var(--quiet); color: var(--pencil); }
+.block-cancelled .block-amount { text-decoration: line-through; }
+.block .stamp { position: absolute; top: 5px; right: 5px; width: 42px; height: 42px; }
+.block-paid .block-name { max-width: calc(100% - 42px); }
+button.block:hover { filter: brightness(1.08); }
+button.block[aria-pressed='true'] { outline: 3px solid var(--text); outline-offset: 1px; }
+button.block:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+
+/* The one animation: green fills the block when a payment lands. */
+@media (prefers-reduced-motion: no-preference) {
+  .block-landed::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--paid-block) 50%, var(--approved-block) 50%) 100% 0 / 200% 100%; animation: fill 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+}
+@keyframes fill { to { background-position: 0 0; } }
+
+/* Week and demo screens: calendar beside the open payment */
+.summary { margin-left: auto; max-width: none; display: flex; flex-wrap: wrap; gap: 4px 24px; font-size: var(--small); color: var(--pencil); }
+.summary strong { color: var(--text); }
+.workspace-open, .workspace-demo { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.panel { position: sticky; top: 88px; display: grid; gap: 16px; padding: 24px; background: var(--quiet); border-radius: 20px; }
+.panel[hidden] { display: none; }
+.panel h2 { font-size: 1.75rem; }
+.panel dl { display: grid; gap: 12px; }
+.panel dt { font-size: var(--small); color: var(--pencil); }
+.panel dd { font-weight: 500; }
+.panel .address { font-weight: 400; }
+.panel .button { width: 100%; }
+.panel-close { justify-self: end; margin: -12px 0 -20px; }
+.panel-status { display: flex; align-items: center; gap: 6px; font: 650 var(--large)/1.25 var(--display); }
+.panel-status .tick { width: 22px; height: 22px; color: var(--pen); }
+.panel-failed { color: var(--failed); }
+.panel-paid { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: var(--radius); background: var(--paid-block); color: #15161a; }
+.panel-paid .stamp { width: 60px; height: 60px; flex: none; }
+.countdown { font-family: var(--display); font-size: var(--large); font-variant-numeric: tabular-nums; }
+
+.alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 24px; padding: 16px 20px; background: var(--failed-light); border-radius: var(--radius); }
+.below { display: grid; gap: 48px; margin-top: 40px; }
+.below:empty { display: none; }
+.empty, .rejected, .steps section { padding: 28px; border-radius: var(--round); background: var(--page); box-shadow: 0 1px 2px rgb(60 20 20 / 0.1), 0 12px 32px -8px rgb(60 20 20 / 0.12); }
+.empty, .rejected { display: grid; gap: 12px; }
+.rejected ul { display: grid; gap: 20px; }
+.rejected li { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: 2px 24px; }
+.rejected li span { color: var(--pencil); }
+.rejected li p { grid-column: 2; }
+
+/* Narrow calendar: one day at a time */
+@container week (max-width: 859px) {
+  .week-head { display: none; }
+  .day-picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 12px; }
+  .day-picker button { display: grid; justify-items: center; gap: 1px; min-height: 64px; padding: 6px 0; border: 1.5px solid transparent; border-radius: var(--radius); background: var(--quiet); font: 500 0.875rem/1.2 var(--display); }
+  .day-picker button:hover { border-color: var(--line); }
+  .day-picker strong { font-size: 1.25rem; }
+  .day-picker button[aria-pressed='true'] { background: var(--text); color: var(--page); }
+  .day-picker i { width: 6px; height: 6px; border-radius: 50%; }
+  .day-picker .has-payments { background: currentColor; }
+  .week-body { grid-template-columns: 3.5rem minmax(0, 1fr); }
+  .day, .day:last-of-type { display: none; border-right: 0; }
+  .day-shown, .day-shown:last-of-type { display: block; grid-column: 2; }
+  .day-empty { display: block; position: absolute; top: 76px; left: 12px; padding: 4px 8px; background: var(--page); }
+
+  .workspace-demo .day-picker { display: none; }
+
+  .week-picture .day-title { position: static; width: auto; height: auto; clip-path: none; padding: 6px 10px; font-size: var(--base); }
+}
