@@ -62,6 +62,7 @@ const problems = {
   unknown_result: () => 'We’re checking whether this went through. Please don’t send it again.',
   duplicate_name: () => 'You already saved someone with this name. Use a different one.',
   not_found: () => 'We couldn’t find this payment. It may have been removed.',
+  signed_out: () => 'You’ve been signed out. Sign in again in setup.',
   offline: () => 'We can’t reach Usance right now. Check your connection and try again.',
 };
 

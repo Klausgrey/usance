@@ -14,9 +14,11 @@ export function notice(element, isSample) {
 }
 
 export function notFound(root) {
-  paint(root, html`<div class="page-top"><h1>There’s nothing at this address</h1><p>The link may be old or mistyped.</p><p><a class="button" href="/">Go to the first page</a></p></div>`);
+  paint(root, html`<div class="page-lost"><h1>There’s nothing at this address</h1><p>The link may be old or mistyped.</p>
+    <p class="form-end"><a class="button" href="/">Go to the first page</a></p></div>`);
 }
 
 export function broken(root, message) {
-  paint(root, html`<div class="page-top"><h1>This page didn’t load</h1><p>${message}</p><p><button type="button" class="button" data-action="reload">Try again</button></p></div>`);
+  paint(root, html`<div class="page-lost"><h1>This page didn’t load</h1><p>${message}</p>
+    <p class="form-end"><button type="button" class="button" data-action="reload">Try again</button><a class="button button-plain" href="/">Go to the first page</a></p></div>`);
 }
