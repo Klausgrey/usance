@@ -48,12 +48,14 @@ const tries = [
 ];
 
 const answers = [
-  ['Can Usance take my money?', 'No. It stays in your wallet until the payment goes out. The contract can only send the amount you approved, to the person you approved, in the two hours you approved.'],
-  ['What if I change my mind?', 'Press Cancel and sign with the same wallet, any time before it’s paid. Deleting the calendar event only stops our server, so use the button to be sure.'],
-  ['What if I don’t have enough USDC at 2pm?', 'Nothing is sent, and the calendar shows “Not paid” with the reason. We don’t try that payment again.'],
-  ['What does the other person need?', 'A Stellar wallet that can hold USDC. They don’t need Usance.'],
-  ['Which of my calendars can you read?', 'Only the one we make for you, called “Payments”. Your other calendars stay private.'],
-  ['Is this real money?', 'Not yet. Everything runs on Stellar’s test network with free test money, so you can’t lose anything.'],
+  ['Is this real money?', 'No. Everything runs on Stellar’s test network with free test money, so you can’t lose anything.'],
+  ['Does Usance hold my money?', 'No. It stays in your wallet until the payment goes out. The contract can only send the amount you approved, to the person you approved, in the two hours you approved.'],
+  ['What if I don’t have enough when it’s due?', 'Nothing is sent, and the calendar shows “Not paid” with the reason. Our server doesn’t try again. The contract would still accept that payment until its two hours end, so if you no longer want it, wait until then to add money.'],
+  ['Can I cancel after I approve?', 'Yes, any time before it’s paid. Press Cancel this payment and sign with the same wallet. Deleting the calendar event only stops our server, so use the button to be sure.'],
+  ['Do I need to keep the page open?', 'No. Once you’ve approved, our server sends the payment when it’s due. It reads the calendar event again first, and if you’ve changed the event, it doesn’t pay.'],
+  ['What does it cost?', 'Usance charges nothing. Approving one payment took a network fee of 0.12 to 0.16 XLM from the wallet in our tests, and cancelling has a fee too. We pay the fee when the payment goes out.'],
+  ['Which wallets can I use?', 'Varial, which used to be called Freighter, xBull or Albedo, set to the test network. The person you pay needs a Stellar wallet that can hold USDC. They don’t need Usance.'],
+  ['What can you see in my Google Calendar?', html`Only the calendar we make for you, called “Payments”. We can’t open your other ones. The <a href="/privacy">privacy policy</a> lists what we keep.`],
 ];
 
 export const more = html`
@@ -89,8 +91,8 @@ export const more = html`
     <p class="quiet">The links open real tries on Stellar’s test network. We made them with 0.10 USDC, at other times of day.</p>
   </section>
 
-  <section class="answers">
-    <h2>Before you try it</h2>
+  <section class="answers" id="questions">
+    <h2 tabindex="-1">Questions and answers</h2>
     <div>${answers.map(([question, answer], i) => html`
       <details ${i === 0 && 'open'}><summary>${question}${down}</summary><p>${answer}</p></details>`)}</div>
   </section>

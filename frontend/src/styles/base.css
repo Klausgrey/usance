@@ -135,6 +135,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 main { flex: 1; width: 100%; padding: 0 var(--gutter) 96px; }
 .footer { display: grid; gap: 4px; padding: 32px var(--gutter) 48px; font-size: var(--small); color: var(--muted); }
 .footer p { max-width: 80ch; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .page-top { display: grid; gap: 8px; margin: 32px 0 24px; }
 .page-top .button { margin-top: 8px; }
 

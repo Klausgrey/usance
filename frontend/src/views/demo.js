@@ -10,6 +10,7 @@ import { isAmount, remaining, showAmount, toUnits } from '../lib/money.js';
 import { calm, scatter, spring } from '../lib/motion.js';
 import { calendar } from './calendar.js';
 import { firstTime, whenFields, whenProblem } from './compose.js';
+import { closeGuide, drawGuide } from './guide.js';
 import { cross, plus, tick } from './icons.js';
 import { agenda, month, smallMonth } from './month.js';
 import { closeButton, details, goesOut, money, proof } from './panel.js';
@@ -198,10 +199,11 @@ export async function demo(root, { config, params, query, signal, navigate }) {
   let landedId = null;
   let busy = false;
 
-  paint(root, html`
+  paint(root, html`<div class="demo-top">
+    <section class="guide" aria-label="Guide" hidden></section>
     <p class="demo-note"><strong>${isSample ? 'Sample data.' : 'Real payments, test money.'}</strong> ${isSample
       ? 'Nothing here is sent.'
-      : 'This is our own test wallet on Stellar’s test network. The names are made up, and some payments fail on purpose. With your own wallet, we never see your key.'}</p>
+      : 'This is our own test wallet on Stellar’s test network. The names are made up, and some payments fail on purpose. With your own wallet, we never see your key.'}</p></div>
     <div class="schedule workspace">
       <div class="side">
         ${available
@@ -243,6 +245,12 @@ export async function demo(root, { config, params, query, signal, navigate }) {
         <a href="/calendar" data-key="own">Use my own calendar</a></p>`}`;
   };
 
+  const guide = () => {
+    const payment = mine();
+    const state = { payment, isWriting, isOpen: Boolean(payment) && openId === payment.id, canTry: payment?.status === 'approved' && new Date(payment.dueAt) - Date.now() > TRY_MS };
+    if (available || payment) drawGuide(root, state);
+  };
+
   const draw = () => {
     const open = data.payments.find((p) => p.id === openId);
     paint(root.querySelector('.side-money'), wallet(data, asset));
@@ -253,6 +261,7 @@ export async function demo(root, { config, params, query, signal, navigate }) {
     workspace.classList.toggle('workspace-open', Boolean(open || isWriting));
     side.hidden = !open && !isWriting;
     if (paint(side, isWriting ? form(asset, later) : open ? panel(open) : '')) fill();
+    guide();
   };
 
   let scrolledTo = 0;
@@ -336,6 +345,12 @@ export async function demo(root, { config, params, query, signal, navigate }) {
     open: ({ dataset }) => show({ id: dataset.id }),
     close: () => show({}),
     new: () => show({ writing: true }),
+    'close-guide': () => {
+      closeGuide();
+      guide();
+      placePanel();
+      (side.hidden ? byKey('new') : side.querySelector('#panel-title'))?.focus({ preventScroll: true });
+    },
     small: ({ dataset }) => { small = addMonths(small, Number(dataset.by)); draw(); },
     day: ({ dataset }) => { day = dataset.day; draw(); },
     early: () => ask('early'),

@@ -161,7 +161,7 @@ They couldn't:
 - The weekly limit is checked by our server, not by the contract.
 - Deleting a calendar event only stops our server. To cancel for good, press Cancel and sign.
 - A payment refused for low balance isn't tried again by our server, but it stays in the contract until its two
-  hours end or you cancel it. If you add money in that time, anyone could still trigger it.
+  hours end. If you add money in that time, anyone could still trigger it.
 - The calendar is read once a minute while your calendar page is open, and again just before each payment.
 - Approving, paying and cancelling have been run on testnet with a throwaway wallet, but not yet by hand
   with a wallet app such as Varial.

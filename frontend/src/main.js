@@ -55,10 +55,20 @@ async function show({ moved = false } = {}) {
     broken(main, problemText(error));
     onActions(main, signal, { reload: () => window.location.reload() });
   }
-  if (moved && !signal.aborted) {
+  if (signal.aborted || toPart()) return;
+  if (moved) {
     window.scrollTo(0, 0);
     if (!main.contains(document.activeElement)) main.focus({ preventScroll: true }); // a screen can choose its own start
   }
+}
+
+/** Goes to the part of the page that the address names, such as /#questions. */
+function toPart() {
+  const part = window.location.hash && document.getElementById(window.location.hash.slice(1));
+  if (!part) return false;
+  part.scrollIntoView();
+  part.querySelector('h2')?.focus({ preventScroll: true });
+  return true;
 }
 
 // Links open without loading the page again, except the privacy page, which is a page of its own.

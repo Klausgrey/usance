@@ -87,6 +87,8 @@ Start from motion that people already admire. Link it here. Don't invent a new o
 | Words fly in an arc | across and down use different curves | Google identity, design.google/library/evolving-google-identity |
 | Arrow crosses the button | the arrow's block slides to the other side and turns | 21st.dev/@shadcnspace/components/hero-01 |
 | First words arrive | line by line, once, on opening the page | the same hero |
+| The button to press next | the real button is marked, and the page stays usable | driver.js, driverjs.com, without its dark cover |
+| The U in the guide | a second colour is uncovered with `clip-path` | the same Emil Kowalski piece as Approve |
 | Block lands | real springs written as CSS `linear()` | Josh Comeau, joshwcomeau.com, and Material 3 springs |
 
 Only `transform`, `opacity` and `clip-path` move. The landing example plays once and has a replay button.
