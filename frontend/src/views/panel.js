@@ -4,7 +4,7 @@ import { html } from '../lib/html.js';
 import { explorerUrl } from '../lib/links.js';
 import { showAmount } from '../lib/money.js';
 import { lookOf, statusLine } from './block.js';
-import { cross, stamp } from './icons.js';
+import { cross } from './icons.js';
 
 const money = (p) => `${showAmount(p.amount)} ${p.asset}`;
 
@@ -63,7 +63,6 @@ export function panel(payment, options = {}) {
       ${!options.isDemo && html`<button type="button" class="panel-close" data-action="close" data-key="close" aria-label="Close">${cross}</button>`}
       <h2 id="panel-title" tabindex="-1" data-key="panel-title">Pay ${payment.name} <span class="panel-amount">${money(payment)}</span></h2>
       <p class="panel-status">${statusLine(payment)}</p>
-      ${payment.status === 'paid' && stamp}
     </div>
     <dl>
       <div><dt>To</dt><dd>${payment.name}<span class="address">${payment.address}</span></dd></div>

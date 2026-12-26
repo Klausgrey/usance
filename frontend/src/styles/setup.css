@@ -1,25 +1,25 @@
 /* Setup: one short form. Finished steps fold to a line, the step you are on is the large one. */
 .page-setup { max-width: 66rem; }
 .setup-steps { margin-top: 8px; }
-.step { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 8px 40px; align-items: baseline; padding: 6px 0; }
+.step { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 8px 48px; align-items: baseline; padding: 8px 0; }
 .step h2 { font-size: var(--base); line-height: 1.5; }
-.step[data-state='open'] { padding: 28px 0 36px; }
-.step[data-state='open'] h2 { font-size: 1.625rem; line-height: 1.15; }
-.step[data-state='open'] .step-body { display: grid; gap: 20px; justify-items: start; }
+.step[data-state='open'] { padding: 24px 0 32px; }
+.step[data-state='open'] h2 { font-size: var(--title); line-height: 1.15; }
+.step[data-state='open'] .step-body { display: grid; gap: 24px; justify-items: start; }
 .step .problem:not(:empty) { margin-top: 8px; }
 
 .step-line { display: flex; align-items: baseline; justify-content: space-between; gap: 0 24px; }
 .step-line .text-button { flex: none; }
-.step-saved { flex: 1; display: flex; gap: 10px; min-width: 0; max-width: none; overflow-wrap: anywhere; }
+.step-saved { flex: 1; display: flex; gap: 12px; min-width: 0; max-width: none; overflow-wrap: anywhere; }
 .step-saved span { align-self: baseline; }
 .step-saved .tick { width: 18px; height: 18px; margin-top: 0.25em; color: var(--paid); }
 .step-saved .address { line-height: 1.7; }
 .step[data-state='waiting'] .quiet { min-height: 44px; display: flex; align-items: center; }
 
 .page-setup form { display: grid; gap: 24px; justify-items: start; width: 100%; max-width: 38rem; }
-.field { display: grid; gap: 6px; width: 100%; }
-.field label { font-weight: 600; }
-.field input { width: 100%; min-height: 48px; padding: 8px 12px; border: 1.5px solid #7d8692; border-radius: var(--radius-block); background: var(--page); color: var(--ink); font: inherit; }
+.field { display: grid; gap: 8px; width: 100%; }
+.field label { font-weight: 500; }
+.field input { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: var(--radius-block); background: var(--page); color: var(--ink); font: inherit; }
 .field input:hover { border-color: var(--ink); }
 .field input:focus-visible { outline-offset: 0; border-color: var(--approved); }
 .field input.short { max-width: 12rem; }
@@ -28,9 +28,9 @@
 .form-end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 
 /* The name being typed, shown as the calendar event it will become. Yellow means written. */
-.event { display: grid; gap: 6px; margin-top: 10px; }
+.event { display: grid; gap: 8px; margin-top: 12px; }
 .event > :first-child { font-size: var(--small); color: var(--muted); }
-.event-title { justify-self: start; max-width: 100%; padding: 9px 14px; border-radius: var(--radius-block); background: var(--planned); font: 650 1.1875rem/1.3 var(--display); overflow-wrap: anywhere; }
+.event-title { justify-self: start; max-width: 100%; padding: 8px 12px; border-radius: var(--radius-block); background: var(--planned); font: 600 var(--large)/1.3 var(--font); overflow-wrap: anywhere; }
 .event-blank { font-weight: 400; text-decoration: underline dashed 1px; text-underline-offset: 0.25em; }
 
 .people-saved { width: 100%; }
@@ -40,13 +40,13 @@
 .people li { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) auto; align-items: baseline; gap: 0 16px; padding: 4px 0; }
 .people strong { overflow-wrap: anywhere; }
 
-.setup-end { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 24px 40px; align-items: start; margin-top: 48px; }
+.setup-end { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 24px 48px; align-items: start; margin-top: 48px; }
 .setup-end[hidden] { display: none; }
-.setup-end h2 { font-size: var(--title); margin-bottom: 10px; }
-.setup-end .form-end { margin-top: 20px; }
+.setup-end h2 { font-size: var(--title); margin-bottom: 12px; }
+.setup-end .form-end { margin-top: 24px; }
 .ready-block { display: grid; border-radius: var(--radius-block); overflow: hidden; }
-.ready-block p { grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; min-height: 124px; padding: 12px 14px; background: var(--planned); overflow-wrap: anywhere; }
-.ready-block strong { font: 650 1.25rem/1.2 var(--display); }
+.ready-block p { grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; min-height: 124px; padding: 12px 12px; background: var(--planned); overflow-wrap: anywhere; }
+.ready-block strong { font: 600 var(--large)/1.2 var(--font); }
 .ready-block .ready-approved, .ready-block .ready-paid { color: var(--page); clip-path: inset(0 100% 0 0); }
 .ready-block .ready-approved { background: var(--approved); }
 .ready-block .ready-paid { background: var(--paid); }
@@ -65,8 +65,8 @@
 .page-lost .form-end { margin-top: 12px; }
 
 @media (max-width: 859px) {
-  .step { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 10px 0; }
-  .step[data-state='open'] { gap: 14px; }
+  .step { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 12px 0; }
+  .step[data-state='open'] { gap: 12px; }
   .setup-end { grid-template-columns: minmax(0, 1fr); }
   .ready-block { max-width: 20rem; }
 }
@@ -78,5 +78,5 @@
 }
 
 /* When everything needed is saved, only the way to the week is blue. */
-.page-setup:has(.setup-end:not([hidden])) form .button { background: var(--page); border-color: #8b939e; color: var(--ink); }
-.page-setup:has(.setup-end:not([hidden])) form .button:hover { background: var(--quiet); border-color: var(--ink); }
+.page-setup:has(.setup-end:not([hidden])) form:not(:has(input:not(:placeholder-shown))) .button { background: var(--page); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); }
+.page-setup:has(.setup-end:not([hidden])) form:not(:has(input:not(:placeholder-shown))) .button:hover { box-shadow: inset 0 0 0 1px var(--ink); }

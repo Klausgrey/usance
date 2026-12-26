@@ -1,5 +1,4 @@
-import '@fontsource-variable/familjen-grotesk';
-import '@fontsource-variable/atkinson-hyperlegible-next';
+import '@fontsource-variable/asap';
 import './styles/base.css';
 import './styles/calendar.css';
 import './styles/landing.css';

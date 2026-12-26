@@ -1,17 +1,23 @@
 /* Shared by every page. DESIGN.md explains the choices. Colour belongs to payment blocks. */
 :root {
   --page: #ffffff;
-  --quiet: #f3f5f7;
-  --line: #dde1e6;
-  --ink: #191c22;
-  --muted: #555d68;
+  --quiet: #f2f4f6;
+  --today: #f6f8fa;
+  --line: rgb(20 26 36 / 0.1);
+  --line-faint: rgb(20 26 36 / 0.055);
+  --edge: #858d98;       /* the outline of a field, dark enough to see */
+  --edge-soft: rgb(20 26 36 / 0.2);
+  --ink: #1b1e24;
+  --muted: #565e69;
 
   --planned: #ffd04a;
+  --planned-light: #fff0c2;
   --approved: #2459d3;
-  --approved-dark: #1b47b0;
-  --approved-light: #e6edfc;
+  --approved-dark: #1c49b3;
+  --approved-press: #163c97;
+  --approved-light: #dfe8fc;
   --paid: #0f7a4f;
-  --paid-light: #dff3e8;
+  --paid-light: #d5efe1;
   --failed: #c93430;
   --failed-light: #fcebe9;
   --failed-text: #b52a26;
@@ -19,17 +25,21 @@
   --cancelled-text: #59616c;
   --logo: #c2410c; /* the logo only */
 
-  --display: 'Familjen Grotesk Variable', sans-serif;
-  --body: 'Atkinson Hyperlegible Next Variable', sans-serif;
+  /* One family, six sizes, three weights: 400 to read, 500 to press or head a section, 600 for names and money */
+  --font: 'Asap Variable', 'Trebuchet MS', sans-serif;
   --small: 0.9375rem;
   --base: 1.0625rem;
-  --large: 1.375rem;
-  --title: 2rem;
+  --large: 1.3125rem;
+  --title: 1.75rem;
+  --head: 2.5rem;
+  --hero: clamp(2.75rem, 4.9vw, 4.5rem);
 
-  --gutter: clamp(16px, 3vw, 40px);
-  --radius-block: 6px;
-  --radius: 10px;
-  --float: 0 1px 3px rgb(25 28 34 / 0.16), 0 10px 28px rgb(25 28 34 / 0.14);
+  /* Space comes from 4, 8, 12, 16, 24, 32, 48, 64, 96, 128 */
+  --gutter: clamp(16px, 3vw, 48px);
+  --radius-block: 5px;
+  --radius-control: 8px;
+  --radius: 12px;
+  --float: 0 0 0 1px rgb(20 26 36 / 0.06), 0 2px 4px rgb(20 26 36 / 0.06), 0 12px 32px rgb(20 26 36 / 0.12);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -40,25 +50,28 @@
 body, h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 
-html { scrollbar-color: #b9c0c8 transparent; }
+html { scrollbar-color: #b9c0c8 transparent; -webkit-font-smoothing: antialiased; }
 body {
   min-height: 100vh; display: flex; flex-direction: column;
   background: var(--page); color: var(--ink);
-  font: 400 var(--base)/1.5 var(--body);
+  font: 400 var(--base)/1.5 var(--font);
   accent-color: var(--approved); caret-color: var(--approved);
 }
 ::selection { background: var(--planned); color: var(--ink); }
 
-h1, h2, h3 { font-family: var(--display); font-weight: 650; line-height: 1.15; text-wrap: balance; }
-h1 { font-size: var(--title); letter-spacing: -0.015em; }
+h1, h2, h3 { font-weight: 500; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: var(--title); }
 h2 { font-size: var(--large); }
-p { max-width: 62ch; text-wrap: pretty; }
-strong { font-weight: 650; }
-a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
-a:hover { text-decoration-thickness: 2px; }
+p { max-width: 60ch; text-wrap: pretty; }
+strong { font-weight: 600; }
 mark { background: var(--planned); color: var(--ink); padding: 0 0.3em; border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
-:focus-visible { outline: 3px solid var(--approved); outline-offset: 2px; }
+/* A link in a sentence: a fine line that darkens under the pointer */
+a { color: inherit; text-decoration: underline 1px; text-decoration-color: rgb(20 26 36 / 0.4); text-underline-offset: 0.22em; transition: text-decoration-color 120ms ease; }
+a:hover { text-decoration-color: currentColor; }
+
+:focus-visible { outline: 2px solid var(--approved); outline-offset: 3px; }
+#header nav a:focus-visible { outline-offset: 0; border-radius: var(--radius-block); }
 :is(h1, h2, main):focus { outline: none; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -68,44 +81,49 @@ mark { background: var(--planned); color: var(--ink); padding: 0 0.3em; border-r
 .problem { color: var(--failed-text); font-size: var(--small); }
 .problem:empty { display: none; }
 .address { display: block; font-size: var(--small); overflow-wrap: anywhere; font-variant-numeric: tabular-nums slashed-zero; }
-.tick { flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.stamp { fill: none; stroke: currentColor; stroke-width: 2.5; transform: rotate(-12deg); }
-.stamp text { fill: currentColor; stroke: none; font: 700 14px var(--display); }
+.tick { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Buttons. The main one is blue because pressing it turns a payment blue. */
+/* Buttons. The main one is blue because pressing it turns a payment blue. No outline, medium weight. */
 button { font: inherit; color: inherit; cursor: pointer; }
 .button {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 48px; padding: 10px 20px;
-  border: 1.5px solid var(--approved); border-radius: var(--radius);
+  min-height: 44px; padding: 8px 20px;
+  border: 0; border-radius: var(--radius-control);
   background: var(--approved); color: var(--page);
-  font-weight: 600; text-decoration: none; text-align: center;
-  transition: background-color 150ms ease, transform 140ms var(--ease-out);
+  font-weight: 500; line-height: 1.3; text-decoration: none; text-align: center;
+  transition: background-color 120ms ease, box-shadow 120ms ease, transform 160ms var(--ease-out);
 }
-.button:hover { background: var(--approved-dark); border-color: var(--approved-dark); }
-.button:active { transform: scale(0.97); }
-.button-plain { background: var(--page); border-color: #8b939e; color: var(--ink); }
-.button-plain:hover { background: var(--quiet); border-color: var(--ink); }
-.button[aria-disabled='true'] { background: var(--quiet); border-color: var(--line); color: var(--muted); cursor: default; transform: none; }
-.text-button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline 1px; text-underline-offset: 0.2em; }
-.text-button:hover { text-decoration-thickness: 2px; }
+.button:hover { background: var(--approved-dark); }
+.button:active { background: var(--approved-press); transform: scale(0.97); }
+.button-plain { background: var(--page); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); }
+.button-plain:hover { background: var(--page); box-shadow: inset 0 0 0 1px var(--ink); }
+.button-plain:active { background: var(--quiet); }
+.button[aria-disabled='true'] { background: var(--quiet); box-shadow: none; color: var(--muted); cursor: default; transform: none; }
+.text-button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline 1px rgb(20 26 36 / 0.4); text-underline-offset: 0.22em; }
+.text-button:hover { text-decoration-color: currentColor; }
 .google { display: block; padding: 0; border: 0; background: none; border-radius: 4px; line-height: 0; }
 
+.bits { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.bits i { position: absolute; border-radius: 3px; }
+
 /* Page frame */
-.sample-notice { max-width: none; padding: 8px var(--gutter); background: var(--planned); font-size: var(--small); }
-#header { display: flex; align-items: center; gap: 8px 24px; min-height: 72px; padding: 10px var(--gutter); border-bottom: 1px solid var(--line); }
+.sample-notice { max-width: none; padding: 8px var(--gutter); background: var(--quiet); font-size: var(--small); }
+#header { display: flex; align-items: center; gap: 8px 24px; min-height: 72px; padding: 12px var(--gutter); }
 .brand { display: inline-flex; align-items: center; min-height: 44px; }
 .brand img { display: block; width: auto; height: 26px; }
-.meaning { font-size: var(--small); color: var(--muted); }
-#header nav { display: flex; gap: 4px; margin-left: auto; }
-#header nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: var(--radius); text-decoration: none; font-weight: 600; }
-#header nav a:hover { background: var(--quiet); }
-#header nav a[aria-current] { background: var(--approved-light); color: var(--approved-dark); }
-main { flex: 1; width: 100%; padding: 0 var(--gutter) 72px; }
-.footer { display: grid; gap: 4px; padding: 28px var(--gutter); border-top: 1px solid var(--line); font-size: var(--small); color: var(--muted); }
+/* The menu is words. The page you are on is dark with a line under it, the others are grey. */
+#header nav { display: flex; gap: 24px; margin-left: auto; }
+#header nav a { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--muted); text-decoration: none; transition: color 120ms ease; }
+#header nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 8px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--ease-out); }
+#header nav a:is(:hover, [aria-current]) { color: var(--ink); }
+#header nav a[aria-current]::after { transform: none; }
+@media (hover: hover) { #header nav a:not([aria-current]):hover::after { transform: none; opacity: 0.35; } }
+#header nav a:active::after { transform: none; }
+main { flex: 1; width: 100%; padding: 0 var(--gutter) 96px; }
+.footer { display: grid; gap: 4px; padding: 32px var(--gutter) 48px; font-size: var(--small); color: var(--muted); }
 .footer p { max-width: 80ch; }
 .page-top { display: grid; gap: 8px; margin: 32px 0 24px; }
 .page-top .button { margin-top: 8px; }
 
-@media (max-width: 859px) { .meaning { display: none; } #header { min-height: 60px; } }
-@media (prefers-reduced-motion: reduce) { .button { transition: background-color 150ms ease; } .button:active { transform: none; } }
+@media (max-width: 859px) { #header { min-height: 60px; } }
+@media (prefers-reduced-motion: reduce) { .button, #header nav a::after { transition: background-color 120ms ease; } .button:active { transform: none; } }

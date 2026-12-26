@@ -9,13 +9,6 @@ export const attention = mark('M8 2.5v6.5M8 13v.01');
 export const onItsWay = mark('M2.5 8h11M9 3.5L13.5 8L9 12.5');
 export const cross = mark('M4 4l8 8M12 4l-8 8');
 
-/** The round "paid" stamp. The words beside it say the same thing, so it is hidden from screen readers. */
-export const stamp = html`<svg class="stamp" viewBox="0 0 64 64" aria-hidden="true">
-  <circle cx="32" cy="32" r="29.5"/><circle cx="32" cy="32" r="24"/>
-  <path d="M10 24.5h44M10 39.5h44"/>
-  <text x="32" y="37" text-anchor="middle">PAID</text>
-</svg>`;
-
 const chevron = (path) => html`<svg class="tick" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="${path}"/></svg>`;
 export const back = chevron('M10 3L5 8l5 5');
 export const forward = chevron('M6 3l5 5-5 5');

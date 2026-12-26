@@ -62,12 +62,12 @@ const form = {
   people: () => html`<p>Save each person’s name and address once. Your calendar then only needs the name.</p>
     <form id="person" novalidate>
       <div class="field"><label for="name">Name</label>
-        <input id="name" name="name" autocomplete="off" maxlength="40" aria-describedby="name-problem event-title">
+        <input id="name" name="name" autocomplete="off" maxlength="40" aria-describedby="name-problem event-title" placeholder=" ">
         <p class="problem" id="name-problem"></p>
         <div class="event"><p>What you’ll write in your calendar</p>
           <p class="event-title" id="event-title">Pay <span class="event-name"></span> 20 USDC</p></div></div>
       <div class="field"><label for="address">Stellar address</label>
-        <input id="address" name="address" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="56" aria-describedby="address-help address-problem">
+        <input id="address" name="address" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="56" aria-describedby="address-help address-problem" placeholder=" ">
         <p class="quiet" id="address-help">Starts with G and has 56 characters. Ask them to send it to you.</p>
         <p class="problem" id="address-problem"></p></div>
       <button class="button">Save this person</button>
@@ -76,7 +76,7 @@ const form = {
   limit: (me) => html`<p>We won’t accept approvals that go over this in one week. It catches typing mistakes like 200 instead of 20.${!me.weeklyLimit && ' You can leave it for later.'}</p>
     <form id="limit" novalidate>
       <div class="field"><label for="amount">Weekly limit in USDC</label>
-        <input id="amount" name="amount" inputmode="decimal" autocomplete="off" class="short" aria-describedby="amount-problem">
+        <input id="amount" name="amount" inputmode="decimal" autocomplete="off" class="short" aria-describedby="amount-problem" placeholder=" ">
         <p class="problem" id="amount-problem"></p></div>
       <div class="form-end"><button class="button">${me.weeklyLimit ? 'Change the limit' : 'Save the limit'}</button>
         ${me.weeklyLimit && html`<button type="button" class="text-button" data-action="fold" data-id="limit">Keep ${showAmount(me.weeklyLimit)} USDC</button>`}</div>
@@ -87,7 +87,7 @@ const peopleSaved = (people) => people.length > 0 && html`
   <h3>${people.length === 1 ? '1 person saved' : `${people.length} people saved`}</h3>
   <ul class="people">${people.map((p) => html`<li><strong>${p.name}</strong><span class="address">${p.address}</span>
     <button type="button" class="text-button" data-action="remove" data-id="${p.id}" data-key="remove-${p.id}" aria-label="Remove ${p.name}">Remove</button></li>`)}</ul>
-  <button type="button" class="button button-plain" data-action="fold" data-id="people" data-key="fold-people">That’s everyone</button>`;
+  <button type="button" class="text-button" data-action="fold" data-id="people" data-key="fold-people">That’s everyone</button>`;
 
 /** The end of setup. Blue and green pass over the yellow block once, the way a payment changes colour. */
 const readyBlock = (title) => html`<div class="ready-block">

@@ -2,7 +2,7 @@ import { CHANGED, shortReason, statusWord } from '../lib/copy.js';
 import { time } from '../lib/dates.js';
 import { html } from '../lib/html.js';
 import { showAmount } from '../lib/money.js';
-import { attention, cross, onItsWay, stamp, tick, waiting } from './icons.js';
+import { attention, cross, onItsWay, tick, waiting } from './icons.js';
 
 /** The state in words, with an icon. Colour only repeats it. `more` is left out where there is no room. */
 export function statusLine(payment) {
@@ -62,6 +62,5 @@ export function block(payment, { selected = false, landed = false } = {}) {
     aria-pressed="${selected ? 'true' : 'false'}" ${payment.changed && html`title="${CHANGED}"`}>
     ${title(payment)}
     <span class="block-time">${time(payment.dueAt)}</span>
-    <span class="block-status">${statusLine(payment)}</span>
-    ${payment.status === 'paid' && stamp}</button>`;
+    <span class="block-status">${statusLine(payment)}</span></button>`;
 }

@@ -76,7 +76,7 @@ export function calendar({ start, payments, day, selectedId, landedId, range = [
         <div class="hours" aria-hidden="true">
           ${Array.from({ length: rows }, (_, i) => html`<div>${first + i < 24 && html`<span>${hourLabel(first + i)}</span>`}</div>`)}
         </div>
-        ${days.map((d) => html`<section class="day${d.key === day && ' day-shown'}" aria-label="${longDate(d.date)}">
+        ${days.map((d) => html`<section class="day${d.key === day && ' day-shown'}${d.today && ' day-today'}" aria-label="${longDate(d.date)}">
           <h3 class="sr-only">${longDate(d.date)}</h3>
           ${d.today && nowLine(first, last)}
           <ul>${d.placed.map((item) => html`<li style="${slot(item)}">
