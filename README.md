@@ -43,7 +43,8 @@ and gets them free test money. You should see `Usance is ready on http://localho
 1. Open <https://usance.duckdns.org>, or <http://localhost:3000> if you run it yourself, and press **Try it with test money**. You get a full calendar of payments from our
    own test wallet: paid, approved, planned and not paid. Press any of them to see its links or what went wrong.
 2. In **New payment**, keep what's there or write your own (up to 0.5), and press **Add to calendar**.
-3. Press **Approve**. The server signs with its own demo wallet, and the payment is due 20 seconds later.
+3. Press **Approve**. The server signs with its own demo wallet, and the payment is due 20 seconds later. If you chose
+   **Pick a time**, it stays on that day as approved instead, and goes out by itself.
 4. While you wait, press **Try to pay it early**. The contract refuses, and you get a link to the refused transaction.
 5. The payment turns to Paid, with its public link. In our runs that was about 30 seconds after pressing Approve.
 6. Press **Try to pay it twice**. The contract refuses that too.

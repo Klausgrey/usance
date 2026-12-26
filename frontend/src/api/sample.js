@@ -212,9 +212,9 @@ export async function cancel({ id }) {
   return copy(item);
 }
 
-export async function startDemo({ name, amount, note }) {
+export async function startDemo({ name, amount, note, dueAt }) {
   await wait();
-  const item = { ...payment('Bola', amount, new Date(), 'planned'), name, note: note || null, tries: { early: null, again: null }, example: false, approvalHash: null, cancelHash: null };
+  const item = { ...payment('Bola', amount, dueAt ? new Date(dueAt) : new Date(), 'planned'), name, quick: !dueAt, note: note || null, tries: { early: null, again: null }, example: false, approvalHash: null, cancelHash: null };
   state.demos.push(item);
   save();
   return copy(item);
@@ -245,7 +245,8 @@ export async function getDemo(demoId) {
 export async function approveDemo(demoId) {
   await wait(900);
   const item = find(state.demos, demoId);
-  Object.assign(item, { status: 'approved', approvedAt: Date.now(), dueAt: new Date(Date.now() + DEMO_DELAY).toISOString(), expiresAt: new Date(Date.now() + DEMO_DELAY + 2 * HOUR).toISOString() });
+  if (item.quick) Object.assign(item, { dueAt: new Date(Date.now() + DEMO_DELAY).toISOString(), expiresAt: new Date(Date.now() + DEMO_DELAY + 2 * HOUR).toISOString() });
+  Object.assign(item, { status: 'approved', quick: false, approvedAt: Date.now() });
   return advance(item);
 }
 

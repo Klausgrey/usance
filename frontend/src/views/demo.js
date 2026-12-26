@@ -2,13 +2,14 @@ import '../styles/schedule.css';
 import '../styles/demo.css';
 import { api, isSample } from '../api/index.js';
 import { CHECKING, problemText, reasonText, statusWord } from '../lib/copy.js';
-import { addMonths, dateKey, startOfMonth, time } from '../lib/dates.js';
+import { addDays, addMonths, dateKey, longDate, startOfMonth, time } from '../lib/dates.js';
 import { announce, onActions, repeat, whileBusy } from '../lib/dom.js';
 import { html, paint } from '../lib/html.js';
 import { explorerUrl } from '../lib/links.js';
 import { isAmount, remaining, showAmount, toUnits } from '../lib/money.js';
 import { calm, scatter, spring } from '../lib/motion.js';
 import { calendar } from './calendar.js';
+import { firstTime, whenFields, whenProblem } from './compose.js';
 import { cross, plus, tick } from './icons.js';
 import { agenda, month, smallMonth } from './month.js';
 import { closeButton, details, goesOut, money, proof } from './panel.js';
@@ -19,6 +20,7 @@ const FINAL = ['paid', 'not_paid', 'missed', 'cancelled'];
 const FAILED = ['not_paid', 'missed'];
 const WAIT_MS = 20_000; // the server makes a visitor's payment due 20 seconds after they approve it
 const TRY_MS = 7000; // what an early try or a cancel needs to reach Stellar before the payment is due
+const DAYS_AHEAD = 30; // how far ahead the server lets a visitor pay
 const MOST = '0.5'; // the largest amount the server lets a visitor pay
 
 /** A real testnet payment that was sent before its time, and refused by the contract. */
@@ -28,7 +30,8 @@ const link = (url, label, key) => html`<a href="${url}" target="_blank" rel="noo
 const seeOnStellar = (hash, label, key) => explorerUrl(hash) && html`<p>${link(explorerUrl(hash), label, key)}</p>`;
 const plainButton = (action, label, isBusy) => html`<p><button type="button" class="button button-plain" data-action="${action}" data-key="${action}" ${isBusy && html`aria-disabled="true"`}>${label}</button></p>`;
 
-const form = (asset) => html`${closeButton}
+/** `later` is the time suggested to someone who picks one. */
+const form = (asset, later) => html`${closeButton}
   <h2 id="panel-title" tabindex="-1" data-key="panel-title">New payment</h2>
   <form id="demo-payment" novalidate>
     <div class="field"><label for="name">Who</label>
@@ -39,13 +42,36 @@ const form = (asset) => html`${closeButton}
       <p class="quiet" id="amount-help">Up to ${MOST}. It’s test money, from our test wallet to a second one of ours.</p>
       <p class="problem" id="amount-problem"></p></div>
     ${noteField('Poster design')}
+    <div class="field" role="group" aria-labelledby="pay-title"><span class="field-title" id="pay-title">When</span>
+      <div class="choices"><label><input type="radio" name="pay" value="soon" checked><span>In 20 seconds</span></label>
+        <label><input type="radio" name="pay" value="later"><span>Pick a time</span></label></div></div>
+    ${whenFields(later, addDays(new Date(), DAYS_AHEAD))}
+    <p class="written">${whenPaid({ pay: 'soon' })}</p>
     <button class="button">Add to calendar</button>
     <p class="problem" id="panel-problem" role="alert"></p></form>`;
 
-const problemsOf = ({ name, amount }) => ({
+/** What was picked in the form, or nothing if it goes out right after the approval. */
+const pickedTime = ({ pay, day, time: at }) => (pay === 'later' ? new Date(`${day}T${at}`) : null);
+
+function laterProblem(dueAt) {
+  return whenProblem(dueAt) || (dueAt > addDays(new Date(), DAYS_AHEAD) ? problemText({ code: 'demo_too_far' }) : '');
+}
+
+/** Says when it will be paid, under the form. */
+function whenPaid(typed) {
+  const dueAt = pickedTime(typed);
+  if (!dueAt) return 'It goes out 20 seconds after you approve it.';
+  return laterProblem(dueAt) ? 'It goes out at the time you pick, once you approve it.' : `It goes out on ${longDate(dueAt)} at ${time(dueAt)}, once you approve it.`;
+}
+
+const problemsOf = ({ name, amount, ...typed }) => ({
+  when: pickedTime(typed) ? laterProblem(pickedTime(typed)) : '',
   name: name ? '' : 'Write a name.',
   amount: isAmount(amount) && toUnits(amount) <= toUnits(MOST) ? '' : `Write an amount above zero, up to ${MOST}.`,
 });
+
+/** Due within the wait that a visitor sits through. */
+const isSoon = ({ dueAt }) => new Date(dueAt) - Date.now() <= WAIT_MS;
 
 /** Where the visitor's payment is: 1 approve, 2 wait or cancelled, 3 the end. Writing it was 0. */
 function position({ status }) {
@@ -78,12 +104,12 @@ const cancelIt = (payment, trying) => !trying && new Date(payment.dueAt) - Date.
 function now(payment, trying) {
   switch (payment.status) {
     case 'planned':
-      return html`<p>This lets the contract pay ${payment.name} ${money(payment)}, once, and not before its time. We make it due 20 seconds after you approve, so you don’t wait long.</p>
+      return html`<p>This lets the contract pay ${payment.name} ${money(payment)}, once, and not before ${payment.quick ? 'its time. We make it due 20 seconds after you approve, so you don’t wait long' : `${longDate(payment.dueAt)} at ${time(payment.dueAt)}`}.</p>
         <p><button type="button" class="button" data-action="approve" data-key="approve">Approve ${money(payment)}</button></p>`;
     case 'approved':
       if (trying === 'cancel') return plainButton('cancel', 'Cancelling…', true);
       return html`<p class="countdown"><span data-countdown="${payment.dueAt}">${goesOut(payment.dueAt)}</span></p>
-        <div class="wait"><i data-fill></i></div>${tryEarly(payment, trying)}${cancelIt(payment, trying)}`;
+        ${isSoon(payment) ? html`<div class="wait"><i data-fill></i></div>` : html`<p>It goes out by itself, even if you close this page. To see it again, come back to this page’s address.</p>`}${tryEarly(payment, trying)}${cancelIt(payment, trying)}`;
     case 'sending':
       return html`<p>${payment.unsure ? CHECKING : 'It’s on its way. This takes a few seconds.'}</p>${(payment.tries.early || trying === 'early') && tryEarly(payment, trying)}`;
     case 'paid':
@@ -150,13 +176,20 @@ const wallet = ({ balance, promised }, asset) => html`<section class="money-now"
  */
 export async function demo(root, { config, params, query, signal, navigate }) {
   const path = window.location.pathname;
-  const shown = readView(query);
+  let shown = readView(query);
   if (!shown) return navigate(path);
-  const { asked, isWeek, range } = shown;
   const { available, reason, asset = 'XLM' } = config.demo;
 
-  let data = await api.getDemoCalendar(range.from, range.to, params.id);
+  let data = await api.getDemoCalendar(shown.range.from, shown.range.to, params.id);
+  // Coming back to a payment that is due in another month: show it there.
+  if (data.payment && !query.has('date') && !data.payments.some((p) => p.id === params.id)) {
+    const there = new URLSearchParams({ view: query.get('view') ?? '', date: dateKey(data.payment.dueAt) });
+    shown = readView(there);
+    data = await api.getDemoCalendar(shown.range.from, shown.range.to, params.id);
+  }
   if (signal.aborted) return;
+  const { asked, isWeek, range } = shown;
+  const later = firstTime(dateKey(addDays(new Date(), 1)));
   let day = dateKey(asked);
   let small = startOfMonth(asked);
   let openId = null;
@@ -177,7 +210,7 @@ export async function demo(root, { config, params, query, signal, navigate }) {
         <div class="side-money"></div>
         <nav class="small" aria-label="Go to a week"></nav>
       </div>
-      <div class="window">${toolbar(shown, path)}<div class="workspace-week"></div></div>
+      <div class="window">${toolbar(shown, path, null, `${path}?${isWeek ? 'view=week&' : ''}date=${dateKey(new Date())}`)}<div class="workspace-week"></div></div>
       <aside class="panel" aria-labelledby="panel-title" hidden></aside>
       <div class="bits" aria-hidden="true"></div>
     </div>`);
@@ -203,7 +236,7 @@ export async function demo(root, { config, params, query, signal, navigate }) {
 
   const panel = (payment) => {
     const isMine = payment.id === mine()?.id;
-    return html`${closeButton}${details(payment, isMine && payment.status === 'planned' && '20 seconds after you approve')}
+    return html`${closeButton}${details(payment, isMine && payment.quick && '20 seconds after you approve')}
       ${isMine ? steps(payment, trying) : example(payment)}
       <p class="problem" id="panel-problem" role="alert"></p>
       ${isMine && FINAL.includes(payment.status) && html`<p class="demo-next">${available && html`<button type="button" class="text-button" data-action="new" data-key="another">Write another</button>`}
@@ -219,7 +252,7 @@ export async function demo(root, { config, params, query, signal, navigate }) {
       : html`${month({ date: asked, payments: data.payments, selectedId: open?.id, path, canAdd: false, firstId: mine()?.id })}${agenda({ date: asked, payments: data.payments, selectedId: open?.id })}`);
     workspace.classList.toggle('workspace-open', Boolean(open || isWriting));
     side.hidden = !open && !isWriting;
-    if (paint(side, isWriting ? form(asset) : open ? panel(open) : '')) fill();
+    if (paint(side, isWriting ? form(asset, later) : open ? panel(open) : '')) fill();
   };
 
   let scrolledTo = 0;
@@ -237,7 +270,9 @@ export async function demo(root, { config, params, query, signal, navigate }) {
       return;
     }
     placePanel();
-    side.querySelector(writing ? '#name' : '#panel-title').focus({ preventScroll: true });
+    const first = side.querySelector(writing ? '#name' : '#panel-title');
+    first.focus({ preventScroll: true });
+    if (writing) first.setSelectionRange(first.value.length, first.value.length); // it's filled in, so go on from its end
     if (onPhone()) window.scrollTo(0, 0);
     else side.scrollIntoView({ block: 'nearest' });
   };
@@ -323,6 +358,8 @@ export async function demo(root, { config, params, query, signal, navigate }) {
 
   const read = (element) => Object.fromEntries([...new FormData(element)].map(([key, value]) => [key, value.trim()]));
   root.addEventListener('input', ({ target }) => {
+    if (target.form) paint(target.form.querySelector('.written'), whenPaid(read(target.form)));
+    if (target.name === 'pay') placePanel(true);
     if (target.form?.querySelector('[aria-invalid="true"]')) showProblems(target.form, problemsOf(read(target.form)));
   }, { signal });
   root.addEventListener('submit', async (event) => {
@@ -336,7 +373,9 @@ export async function demo(root, { config, params, query, signal, navigate }) {
       return element.querySelector('[aria-invalid="true"]').focus();
     }
     try {
-      const made = await whileBusy(button, 'Adding…', () => api.startDemo(read(element)));
+      const { name, amount, note, ...typed } = read(element);
+      const dueAt = pickedTime(typed)?.toISOString();
+      const made = await whileBusy(button, 'Adding…', () => api.startDemo({ name, amount, note, dueAt }));
       if (!signal.aborted) navigate(`/demo/${made.id}${isWeek ? '?view=week' : ''}`);
     } catch (error) {
       if (FIELD_OF[error.code]) showProblems(element, { [FIELD_OF[error.code]]: problemText(error) });
@@ -358,7 +397,8 @@ export async function demo(root, { config, params, query, signal, navigate }) {
     if (busy) return;
     checks += 1;
     try {
-      if (mine() && !FINAL.includes(mine().status)) {
+      // One that is due much later is only looked at with the rest of the calendar.
+      if (mine() && !FINAL.includes(mine().status) && new Date(mine().dueAt) - Date.now() < 3 * WAIT_MS) {
         const next = await api.getDemo(mine().id);
         if (!busy) update({ ...next, tries: { ...next.tries, early: next.tries.early ?? mine().tries.early } });
       } else if (checks % 8 === 0) {

@@ -63,6 +63,16 @@ export async function promisedFrom(userId, address, asset) {
   return BigInt(units);
 }
 
+/** Units that visitors to the demo have approved for later than the next minute. */
+export async function promisedLater(payer, asset) {
+  const { units } = await one(
+    `SELECT coalesce(sum(amount), 0) AS units FROM payments
+     WHERE source = 'demo' AND showcase IS NULL AND payer_address = $1 AND asset = $2 AND status = 'approved' AND due_at > now() + interval '1 minute'`,
+    [payer, asset],
+  );
+  return BigInt(units);
+}
+
 // Approving and cancelling. The payer signs both, so both keep a hash, an end time and a sent time.
 
 const SIGNED = {

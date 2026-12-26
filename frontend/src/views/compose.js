@@ -32,6 +32,14 @@ export function who({ people, person }) {
         <p class="problem" id="person-problem"></p>`}</div>`;
 }
 
+/** The day and the time. `last` is the latest day that can be picked. */
+export const whenFields = (at, last) => html`<div class="when"><div class="field"><label for="day">Day</label><input id="day" name="day" type="date" value="${dateKey(at)}" min="${dateKey(new Date())}" ${last && html`max="${dateKey(last)}"`} aria-describedby="when-problem"></div>
+      <div class="field"><label for="time">Time</label><input id="time" name="time" type="time" value="${clock(at)}" aria-describedby="when-problem"></div>
+      <p class="problem" id="when-problem"></p></div>`;
+
+/** What is wrong with a picked time, or nothing. */
+export const whenProblem = (dueAt) => (Number.isNaN(dueAt.getTime()) ? 'Choose a day and a time.' : dueAt <= Date.now() ? 'That time has passed. Choose a later one.' : '');
+
 /** New payment: who, how much, what for, when. It becomes an event in the Payments calendar. */
 export const compose = ({ at }) => html`${closeButton}
   <h2 id="panel-title" tabindex="-1" data-key="panel-title">New payment</h2>
@@ -41,9 +49,7 @@ export const compose = ({ at }) => html`${closeButton}
       <div class="with-unit"><input id="amount" name="amount" inputmode="decimal" autocomplete="off" maxlength="17" placeholder="0" aria-describedby="amount-problem"><span>USDC</span></div>
       <p class="problem" id="amount-problem"></p></div>
     ${noteField()}
-    <div class="when"><div class="field"><label for="day">Day</label><input id="day" name="day" type="date" value="${dateKey(at)}" min="${dateKey(new Date())}" aria-describedby="when-problem"></div>
-      <div class="field"><label for="time">Time</label><input id="time" name="time" type="time" value="${clock(at)}" aria-describedby="when-problem"></div>
-      <p class="problem" id="when-problem"></p></div>
+    ${whenFields(at)}
     <p class="written"></p>
     <button class="button">Add to calendar</button>
     <p class="problem" id="panel-problem" role="alert"></p></form>`;
@@ -58,7 +64,7 @@ export function readForm(form, people) {
     person: chosen ? '' : 'Choose who to pay.',
     ...(isNew ? personProblems(chosen) : { name: '', address: '' }),
     amount: isAmount(amount) ? '' : 'Write an amount above zero.',
-    when: Number.isNaN(dueAt.getTime()) ? 'Choose a day and a time.' : dueAt <= Date.now() ? 'That time has passed. Choose a later one.' : '',
+    when: whenProblem(dueAt),
   };
   return { chosen, isNew, amount, note, dueAt, problems };
 }

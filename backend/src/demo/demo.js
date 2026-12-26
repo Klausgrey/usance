@@ -5,9 +5,9 @@ import { config } from '../config.js';
 import { pool } from '../db.js';
 import { fromUnits, readAmount, toUnits } from '../money.js';
 import { cleanNote } from '../note.js';
-import { readRange } from '../payments/range.js';
+import { readDue, readRange } from '../payments/range.js';
 import { buildSigned, sendSigned } from '../payments/signed.js';
-import { findPayment, insertPayment, promisedFrom, saveTry, setDue, showcaseOf, toPublic } from '../payments/store.js';
+import { findPayment, insertPayment, promisedFrom, promisedLater, saveTry, setDue, showcaseOf, toPublic } from '../payments/store.js';
 import { Problem } from '../problem.js';
 import { contractFor } from '../stellar/contracts.js';
 import { Asset } from '../stellar/sdk.js';
@@ -20,8 +20,11 @@ import { startShowcase } from './showcase.js';
 const MOST = toUnits('0.5'); // the largest amount a visitor can pay
 /** Long enough for the approval to be confirmed (about 5 seconds) and an early try to be refused (about 5 more). */
 const DUE_AFTER_MS = 20_000;
+const FURTHEST_MS = 30 * 24 * 60 * 60_000; // a visitor can pick a time this far ahead
 const WINDOW_MS = 2 * 60 * 60_000;
 const VISITOR_WINDOW_MS = 10 * 60_000;
+const KEPT = MOST * 10n; // always left for visitors who pay right away
+const MOST_LATER = MOST * 10n; // what all visitors together can have waiting for a later day
 const MIN_XLM = toUnits('5'); // keeps enough for network fees and the account's minimum balance
 
 /** Runs work one after the other, because Stellar numbers each account's transactions in order. */
@@ -57,7 +60,7 @@ export function createDemo(keys, { onChange }) {
       tokenBalance(xlm, keys.fee.publicKey(), reader),
     ]);
     balance = token;
-    hasMoney = token >= MOST * 10n && demoXlm >= MIN_XLM && feeXlm >= MIN_XLM;
+    hasMoney = token >= KEPT && demoXlm >= MIN_XLM && feeXlm >= MIN_XLM;
   }
 
   /** Reading balances takes a second or two, so visitors get the last answer while it refreshes. */
@@ -79,6 +82,15 @@ export function createDemo(keys, { onChange }) {
     if (await startedToday() >= dailyCap) return 'demo_daily_cap';
     return hasMoney ? null : 'demo_low';
   }
+
+  /** Payments for a later day hold money back, so there is a limit to them. */
+  async function checkLater(units) {
+    const [later, promised] = await Promise.all([promisedLater(payer, asset), promisedFrom(null, payer, asset)]);
+    if (later + units > MOST_LATER || balance - promised - units < KEPT) throw new Problem('demo_later_full', { status: 409 });
+  }
+
+  /** Paid right after the approval: no time was picked, or the picked time is here. */
+  const isQuick = (row) => !row.showcase && row.due_at - Date.now() < DUE_AFTER_MS;
 
   function countVisit(ip) {
     const visitor = createHash('sha256').update(ip).digest('hex');
@@ -136,7 +148,10 @@ export function createDemo(keys, { onChange }) {
     return inOrder(async () => {
       let row = await find(id);
       if (row.status !== 'planned') return row; // a second click changes nothing
-      if (!row.showcase && !row.schedule_sent_at) row = await setDue(id, ...windowFrom(Date.now() + DUE_AFTER_MS)) ?? row;
+      if (!row.schedule_sent_at) {
+        if (isQuick(row)) row = await setDue(id, ...windowFrom(Date.now() + DUE_AFTER_MS)) ?? row;
+        else if (!row.showcase) await checkLater(BigInt(row.amount));
+      }
       return sign('approve', row);
     });
   }
@@ -155,6 +170,7 @@ export function createDemo(keys, { onChange }) {
     ...toPublic(row),
     tries: { early: row.early_hash, again: row.again_hash },
     example: Boolean(row.showcase),
+    quick: row.status === 'planned' && isQuick(row),
     approvalHash: ['planned', 'missed'].includes(row.status) ? null : row.schedule_hash,
     cancelHash: row.status === 'cancelled' ? row.cancel_hash : null,
   });
@@ -180,15 +196,17 @@ export function createDemo(keys, { onChange }) {
       return code ? { available: false, asset, reason: { code } } : { available: true, asset };
     },
 
-    async start(ip, { name = 'Bola', amount = '0.10', note } = {}) {
+    async start(ip, { name = 'Bola', amount = '0.10', note, dueAt: at } = {}) {
       const units = readAmount(amount);
       if (units <= 0n || units > MOST) throw new Problem('demo_amount');
       const payee = cleanName(name);
       const reason = cleanNote(note);
+      const dueAt = at === undefined ? new Date() : readDue(at, FURTHEST_MS, 'demo_too_far');
       const code = await closedBecause();
       if (code) throw new Problem(code, { status: 503 });
+      if (at !== undefined) await checkLater(units);
       countVisit(ip);
-      const row = await write({ name: payee, amount: units, note: reason, dueAt: new Date() });
+      const row = await write({ name: payee, amount: units, note: reason, dueAt });
       onChange();
       return onCalendar(row);
     },

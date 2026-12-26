@@ -26,7 +26,7 @@ function addressProblem(address) {
 export const personProblems = ({ name, address }) => ({ name: name ? '' : 'Write their name.', address: addressProblem(address) });
 
 /** Errors from the server that belong to one field, so they show beside it. */
-export const FIELD_OF = { duplicate_name: 'name', bad_name: 'name', bad_address: 'address', bad_amount: 'amount', bad_note: 'note', demo_amount: 'amount' };
+export const FIELD_OF = { duplicate_name: 'name', bad_name: 'name', bad_address: 'address', bad_amount: 'amount', bad_note: 'note', past: 'when', demo_too_far: 'when', demo_amount: 'amount' };
 
 /** Puts each problem beside its field, and answers whether there is none. */
 export function showProblems(form, problems) {

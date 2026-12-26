@@ -18,13 +18,13 @@ export function readView(query) {
   return { asked, isWeek, range, hasToday };
 }
 
-/** `path` is the page the links stay on. `extra` sits before Month and Week. */
-export function toolbar({ asked, isWeek, range, hasToday }, path, extra) {
+/** `path` is the page the links stay on. `extra` sits before Month and Week. `today` is where Today goes, if not to the page itself. */
+export function toolbar({ asked, isWeek, range, hasToday }, path, extra, today = `${path}${isWeek ? '?view=week' : ''}`) {
   const step = (by) => `${path}?${isWeek ? 'view=week&' : ''}date=${dateKey(isWeek ? addDays(range.from, 7 * by) : addMonths(asked, by))}`;
   return html`<div class="toolbar">
     <h1 class="toolbar-title">${isWeek ? weekTitle(range.from) : monthTitle(asked)}</h1>
     <nav class="week-nav" aria-label="Dates">
-      <a class="today-link" href="${path}${isWeek && '?view=week'}" ${hasToday && html`aria-current="date"`}>Today</a>
+      <a class="today-link" href="${today}" ${hasToday && html`aria-current="date"`}>Today</a>
       <a class="step-link" href="${step(-1)}" aria-label="Earlier ${isWeek ? 'week' : 'month'}">${back}</a>
       <a class="step-link" href="${step(1)}" aria-label="Later ${isWeek ? 'week' : 'month'}">${forward}</a>
     </nav>

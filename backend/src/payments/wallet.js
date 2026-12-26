@@ -9,7 +9,7 @@ import { PASSPHRASE, Refused, accountExists } from '../stellar/network.js';
 import { FURTHEST_DUE_MS, tokenBalance } from '../stellar/usance.js';
 import { rejectedBetween } from '../calendar/store.js';
 import { listPeople } from '../users/store.js';
-import { readRange } from './range.js';
+import { readDue, readRange } from './range.js';
 import { buildSigned, readSigned, sendSigned } from './signed.js';
 import { findOwnPayment, paymentsBetween, promisedFrom, setPayer, toPublic, usedInWeek } from './store.js';
 
@@ -107,11 +107,7 @@ export function createWalletPayments({ reader, sync, onChange }) {
       if (!person) throw new Problem('not_found', { status: 404 });
       const units = readAmount(amount);
       if (units <= 0n) throw new Problem('bad_amount');
-      const dueAt = new Date(at);
-      dueAt.setMilliseconds(0); // neither Google nor the contract keeps them
-      if (typeof at !== 'string' || Number.isNaN(dueAt.getTime())) throw new Problem('bad_request');
-      if (dueAt <= Date.now()) throw new Problem('past');
-      if (dueAt > Date.now() + FURTHEST_DUE_MS) throw new Problem('too_far');
+      const dueAt = readDue(at, FURTHEST_DUE_MS);
       const row = await sync.write(user, person, { title: `Pay ${person.name} ${fromUnits(units)} USDC`, note: cleanNote(note), dueAt });
       onChange();
       return toPublic(row);
