@@ -182,10 +182,9 @@ They couldn't:
 | `scripts/` | Deploy and prove the contract, and put the app on a server |
 | `docs/` | API, Postman collection, proof and deploying |
 
-## Credits
+## Licence
 
-The idea was inspired by CalendeFi (ETHGlobal New Delhi 2025). No code was copied. Usance is the first we could
-find on Stellar. MIT licence.
+[MIT](LICENSE).
 
 Built on Stellar. This is independent software, not affiliated with, sponsored or endorsed by the Stellar
 Development Foundation.
