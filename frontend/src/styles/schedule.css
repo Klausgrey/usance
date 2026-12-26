@@ -1,5 +1,5 @@
 /* The main screen: a side panel, the month or week, and one floating panel over both. */
-.schedule { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 32px; align-items: start; }
+.schedule { display: grid; grid-template-columns: 256px minmax(0, 1fr); gap: 32px; align-items: start; }
 .side { display: grid; gap: 24px; }
 .new-button { justify-self: start; gap: 10px; min-height: 52px; padding: 8px 24px 8px 18px; border-radius: var(--radius); }
 .new-button .tick { width: 20px; height: 20px; }
@@ -15,7 +15,7 @@
 .small-days a:hover { background: var(--quiet); }
 .small-days .small-shown { border-radius: 0; background: var(--quiet); }
 .small-days .small-other { color: var(--muted); }
-.small-days .small-today { border-radius: 50%; background: var(--ink); color: var(--page); }
+.small-days .small-today { width: 32px; justify-self: center; border-radius: 50%; background: var(--ink); color: var(--page); }
 
 .side-people ul { margin: 4px -12px; }
 .side-people button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 40px; padding: 4px 12px; border: 0; border-radius: var(--radius-field); background: none; text-align: left; overflow-wrap: anywhere; }
@@ -25,13 +25,27 @@
 .side .text-button { font-size: var(--small); }
 .side-people > .text-button { width: auto; min-height: 40px; padding: 0; }
 .side-people > .text-button:hover { background: none; }
-.side-money { display: grid; gap: 8px; padding-top: 24px; border-top: 1px solid var(--line); }
-.side-money dt { font-size: var(--small); color: var(--muted); }
-.side-money dd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
-.side-money .text-button { min-height: 32px; }
 .side-account { display: grid; padding-top: 16px; border-top: 1px solid var(--line); font-size: var(--small); color: var(--muted); overflow-wrap: anywhere; }
 .side-account .text-button { justify-self: start; color: var(--ink); }
-.side-money strong { font-size: var(--large); font-variant-numeric: tabular-nums; }
+
+/* The money comes first. It sits on grey so it reads as one thing, and the balance is the largest text on the page. */
+.side-money { container-type: inline-size; padding: 12px 16px 20px; border-radius: var(--radius); background: var(--quiet); }
+.money-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.money-top .text-button { flex: none; }
+.balance { line-height: 1.1; overflow-wrap: anywhere; }
+.balance strong { font-size: clamp(var(--large), calc(100cqi / var(--digits) * 1.5), var(--head)); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.money-now dl { display: grid; gap: 4px; margin-top: 12px; }
+.money-now dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: var(--small); }
+.money-now dt { color: var(--muted); }
+.money-now dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.money-short :is(dt, dd) { color: var(--failed-text); }
+.money-need { margin: 8px 0 12px; font-size: var(--small); }
+.money-now > .button { width: 100%; }
+.money-week { margin-top: 16px; }
+.money-week p { font-size: var(--small); }
+.money-week strong { font-size: var(--large); font-variant-numeric: tabular-nums; }
+.bar { height: 8px; margin-top: 8px; overflow: hidden; border-radius: 4px; background: rgb(20 26 36 / 0.14); }
+.bar span { display: block; height: 100%; border-radius: inherit; background: var(--ink); }
 
 /* Month or Week: two halves of one control */
 .views { display: flex; margin-left: auto; padding: 3px; border-radius: var(--radius-control); background: var(--quiet); }
@@ -97,13 +111,17 @@
 .when > .problem { grid-column: 1 / -1; }
 .written { padding-top: 16px; border-top: 1px solid var(--line); }
 
-@media (max-width: 1099px) and (min-width: 860px) { .schedule { grid-template-columns: 200px minmax(0, 1fr); gap: 20px; } }
+@media (max-width: 1099px) and (min-width: 860px) { .schedule { grid-template-columns: 224px minmax(0, 1fr); gap: 20px; } }
 @media (max-width: 859px) {
   .schedule { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
   .workspace-open :is(.side, .window) { display: none; }
   .workspace-open + .below { display: none; }
   .small { display: none; }
-  .side { order: 1; margin-top: 24px; }
+  .side { display: contents; }
+  .side > * { order: 1; }
+  .side > .side-people { margin-top: 24px; }
+  .side > .side-account { margin-top: 24px; }
+  .side > .side-money { order: -1; margin-bottom: 20px; }
   main:has(.schedule) { padding-bottom: 120px; }
   .new-button { position: fixed; right: 16px; bottom: 16px; z-index: 4; box-shadow: var(--float); }
   .month { display: none; }

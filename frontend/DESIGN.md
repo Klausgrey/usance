@@ -121,7 +121,12 @@ The sources for the type and spacing rules are in the research report, "Type and
 ## Calendar
 
 - `/calendar` is where payments are made and followed. Month first, week one press away, a list by day on a phone.
-- The side panel holds one dark button, "New payment", then a small month, the people you pay and the money left.
+- The side panel holds one dark button, "New payment", then the money, the people you pay and a small month last.
+- The balance is the largest text on the page. Below it: what approved payments will take, what is free to spend, and
+  the week's limit as a bar with words. If the wallet needs something, one button there says what. On a phone the
+  money comes before the payments.
+- The balance follows Wallet Card (21st.dev/@my/components/wallet-card) and the limit follows Usage Meter
+  (21st.dev/@kuratlielia/components/usage-meter). "Free to spend" is Monzo's idea: the balance less what is already due to go out.
 - Pressing a day opens the same form with that day filled in. The amount is always typed, never suggested:
   people took a sample amount for a fixed price.
 - There is no setup page. A new person is added inside New payment, and the open payment shows the one next thing the

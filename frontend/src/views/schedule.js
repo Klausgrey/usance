@@ -4,29 +4,19 @@ import { problemText, rejectionText, statusWord } from '../lib/copy.js';
 import { addDays, addMonths, dateKey, longDate, monthTitle, startOfMonth, startOfWeek, time, weekTitle } from '../lib/dates.js';
 import { announce, onActions, repeat, whileBusy } from '../lib/dom.js';
 import { html, paint } from '../lib/html.js';
-import { isAmount, remaining, showAmount } from '../lib/money.js';
+import { isAmount } from '../lib/money.js';
 import { ROW, calendar } from './calendar.js';
 import { NEW, compose, firstTime, readForm, who, written } from './compose.js';
 import { back, forward, plus } from './icons.js';
 import { agenda, month, monthRange, smallMonth } from './month.js';
+import { moneyLeft } from './money.js';
 import { panel } from './panel.js';
 import { FIELD_OF, personProblems, showProblems } from './person.js';
-import { limitPanel, peoplePanel, peopleSaved, shortAddress, walletPanel, walletStep } from './settings.js';
+import { limitPanel, peoplePanel, peopleSaved, walletPanel, walletStep } from './settings.js';
 
 const rejectedTitle = ({ length }) => (length === 1 ? 'One event can’t be paid' : `${length} events can’t be paid`);
 
-const NEEDS = { empty: 'Get test XLM', no_usdc: 'Add USDC' };
 const change = (kind, label, about) => html`<button type="button" class="text-button" data-action="settings" data-kind="${kind}" data-key="${kind}" ${about && html`aria-label="${about}"`}>${label}</button>`;
-
-/** The wallet, what is in it, and what is left of the weekly limit. */
-function money({ wallet, balance, limit }, me) {
-  return html`<div><dt>Wallet</dt><dd>${me.wallet ? html`<span>${shortAddress(me.wallet)}</span>${change('wallet', NEEDS[wallet] ?? 'Change', NEEDS[wallet] ? '' : 'Change wallet')}` : change('wallet', 'Connect a wallet')}</dd></div>
-    ${me.wallet && html`<div><dt>Balance</dt><dd><span><strong>${showAmount(balance)}</strong> USDC</span></dd></div>`}
-    <div><dt>Left this week</dt><dd>${limit.weekly
-      ? html`<span><strong>${showAmount(remaining(limit.weekly, limit.used))}</strong> of ${showAmount(limit.weekly)} USDC</span>${change('limit', 'Change', 'Change weekly limit')}`
-      : change('limit', 'Set a weekly limit')}</dd></div>`;
-}
-
 const peopleList = (people) => people.map((p) => html`<li><button type="button" data-action="new" data-person="${p.id}" data-key="pay-${p.id}" aria-label="New payment to ${p.name}"><span>${p.name}</span>${plus}</button></li>`);
 
 /** Before signing in. Google asks for its button to be used exactly as supplied, so this is their file. */
@@ -99,11 +89,11 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
     <div class="schedule workspace">
       <div class="side">
         <button type="button" class="button new-button" data-action="new" data-key="new">${plus}New payment</button>
-        <nav class="small" aria-label="Go to a week"></nav>
+        <div class="side-money"></div>
         <section class="side-people" aria-labelledby="people-title"><h2 id="people-title">People you pay</h2>
           <ul></ul>
           <button type="button" class="text-button" data-action="settings" data-kind="people" data-key="people">Add or change people</button></section>
-        <dl class="side-money"></dl>
+        <nav class="small" aria-label="Go to a week"></nav>
         <p class="side-account"><span>${me.email}</span> <button type="button" class="text-button" data-action="sign-out">Sign out</button></p>
       </div>
       <div class="window">
@@ -132,7 +122,7 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
 
   const draw = () => {
     const open = data.payments.find((p) => p.id === openId);
-    paint(root.querySelector('.side-money'), money(data, me));
+    paint(root.querySelector('.side-money'), moneyLeft(data, me));
     paint(root.querySelector('.side-people ul'), peopleList(me.people));
     paint(root.querySelector('.small'), smallMonth({ date: small, shown: isWeek ? range : { from: 0, to: 0 } }));
     paint(grid, isWeek

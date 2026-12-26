@@ -164,6 +164,7 @@ export async function getCalendar(from, to) {
     rejected: copy(state.rejected.filter((r) => inRange(r.startsAt))),
     wallet: state.me.wallet && state.wallet,
     balance: state.me.wallet && (state.wallet === 'ready' ? BALANCE : '0'),
+    promised: state.me.wallet && fromUnits(state.payments.map(advance).filter((p) => p.status === 'approved').reduce((sum, p) => sum + toUnits(p.amount), 0n)),
     limit: { weekly: state.me.weeklyLimit, used: usedBetween(monday, addDays(monday, 7)) },
   };
 }
