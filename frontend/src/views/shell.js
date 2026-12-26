@@ -1,11 +1,17 @@
 import { html, paint } from '../lib/html.js';
+import { go } from './icons.js';
 
 const link = (href, label, path) => html`<a href="${href}" ${path.startsWith(href) && html`aria-current="page"`}>${label}</a>`;
 
+const isSetUp = (me) => Boolean(me?.google === 'ok' && me.wallet && me.people.length);
+
+/** Setup is a button until it is finished, because nothing works without it. After that it is a plain link. */
 export function header(element, { me, path }) {
   paint(element, html`
     <a class="brand" href="/" data-key="home"><img src="/logo.svg" width="123" height="26" alt="Usance"></a>
-    <nav aria-label="Main">${link('/setup', 'Setup', path)}${me && link('/week', 'Week', path)}</nav>`);
+    <nav aria-label="Main">${me && link('/week', 'Week', path)}${isSetUp(me) || path.startsWith('/setup')
+      ? link('/setup', 'Setup', path)
+      : html`<a class="button button-dark button-go" href="/setup" data-key="set-up"><span data-label>${me ? 'Finish setup' : html`Set up<span class="wide-only"> your calendar</span>`}</span>${go}</a>`}</nav>`);
 }
 
 export function notice(element, isSample) {

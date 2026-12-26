@@ -41,10 +41,20 @@ the edges of a form field. No lines between page sections or under rows of text.
 Corners: 5px payment blocks, 8px buttons and fields, 12px panels. Flat colour. A shadow only
 on something that floats above the page.
 
+## First screen
+
+Follows two heroes from 21st.dev, chosen by NIc, in our own type, colours and shapes:
+- Product Hero with Demo Panel (21st.dev/@felipemenezes098/components/hero-14): words in the middle, then a
+  rounded colour panel with the product floating in it. Our product is the example week.
+- Agency Hero Section (21st.dev/@shadcnspace/components/hero-01): the button with an arrow that crosses it on
+  hover. Theirs is a pill with a circle. Ours is our button with a white block, like a payment in a calendar.
+
 ## Buttons and menu
 
 - Main button: solid blue, no border, 44px high, more space at the sides than above. One per view.
 - Second button: white with a thin grey ring that turns dark on hover.
+- Setup button at the top: dark ink, so it stands out without competing with the blue one. It is there until
+  setup is finished, then Setup becomes a plain menu link.
 - Menu: plain grey text. Hover makes it dark. The current page is dark with a 2px line under it. No boxes.
 - Every one has a pressed state and a visible focus ring.
 
@@ -58,6 +68,8 @@ Start from motion that people already admire. Link it here. Don't invent a new o
 | Pressing Approve | the button gives a little (scale 0.97), then fills with a `clip-path` | Emil Kowalski, emilkowal.ski/ui/building-a-hold-to-delete-component |
 | "20" rolls into place | each digit turns in its own column | NumberFlow, number-flow.barvian.me |
 | Words fly in an arc | across and down use different curves | Google identity, design.google/library/evolving-google-identity |
+| Arrow crosses the button | the arrow's block slides to the other side and turns | 21st.dev/@shadcnspace/components/hero-01 |
+| First words arrive | line by line, once, on opening the page | the same hero |
 | Block lands | real springs written as CSS `linear()` | Josh Comeau, joshwcomeau.com, and Material 3 springs |
 
 Only `transform`, `opacity` and `clip-path` move. The landing example plays once and has a replay button.
@@ -71,7 +83,7 @@ Sentence case, short sentences, plain English, no crypto slang. Say what happens
 ## Things that make a site look AI-made. None may ship
 
 1. Purple, indigo or pastel gradients, glows, blobs, glass blur, gradient text
-2. A centred hero with a headline, one grey line and two buttons side by side
+2. A centred hero with nothing of the product in it. (Ours is centred on purpose, with the example week in view)
 3. Three equal cards in a row, bento grids, icon plus heading plus text repeated
 4. 1, 2, 3 in circles as decoration
 5. A floating pill menu, a badge or small label above the headline, chips

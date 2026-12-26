@@ -7,18 +7,19 @@ export function onActions(root, signal, handlers) {
   }, { signal });
 }
 
-/** Shows progress on a button and stops a second press while the work runs. */
+/** Shows progress on a button and stops a second press while the work runs. A button with an icon marks its words with data-label. */
 export async function whileBusy(button, label, work) {
-  const before = button.textContent;
+  const words = button.querySelector('[data-label]') ?? button;
+  const before = words.textContent;
   button.style.minWidth = `${button.offsetWidth}px`;
   button.setAttribute('aria-disabled', 'true');
-  button.textContent = label;
+  words.textContent = label;
   try {
     return await work();
   } finally {
     button.removeAttribute('aria-disabled');
     button.style.minWidth = '';
-    button.textContent = before;
+    words.textContent = before;
   }
 }
 

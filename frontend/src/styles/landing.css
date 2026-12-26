@@ -1,21 +1,30 @@
 /* Landing. The words, then one example week where a typed line becomes a payment. */
 body:has(.land) { --gutter: max(clamp(16px, 4vw, 64px), calc((100vw - 1360px) / 2)); }
 
-.hero { display: grid; grid-template-columns: auto minmax(0, 26rem); justify-content: space-between; gap: 24px 48px; align-items: start; padding: clamp(16px, 3vh, 48px) 0 32px; }
+.hero { display: grid; justify-items: center; gap: 16px; padding: clamp(16px, 3.5vh, 48px) 0 clamp(24px, 4vh, 48px); text-align: center; }
 .hero h1 { font-size: var(--hero); font-weight: 500; line-height: 1.04; letter-spacing: -0.02em; }
 .hero h1 span { display: block; }
-.hero-start { display: grid; gap: 16px; padding-top: 8px; }
-.hero-lead { font-size: var(--large); line-height: 1.45; max-width: 36ch; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero-start { display: grid; justify-items: center; gap: 12px; }
+.hero-lead { max-width: 34em; font-size: var(--large); line-height: 1.4; text-wrap: balance; }
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
+.hero-actions .button { min-height: 48px; }
+@media (min-width: 640px) { .hero-lead span { display: block; } }
+/* The words arrive once, line by line */
+.hero :is(h1 span, .hero-lead, .hero-actions, #demo-note) { animation: arrive 700ms var(--ease-out) backwards; }
+.hero h1 span:last-child { animation-delay: 80ms; }
+.hero-lead { animation-delay: 160ms; }
+.hero-actions { animation-delay: 220ms; }
+#demo-note { max-width: none; text-wrap: balance; animation-delay: 280ms; }
+@keyframes arrive { from { opacity: 0; transform: translateY(20px); } }
 
 /* The stage. Its backdrop is a light tint of the state the payment is in. */
-.stage { --hour: 60px; --rail: 64px; position: relative; overflow: clip; margin-inline: calc(-1 * var(--gutter)); padding: 0 var(--gutter); background: var(--planned-light); }
+.stage { --hour: 60px; --rail: 64px; position: relative; overflow: clip; padding: 0 clamp(16px, 5vw, 80px); border-radius: 16px; background: var(--planned-light); }
 .stage-wash { position: absolute; inset: 0; opacity: 0; }
 .stage-wash-approved { background: var(--approved-light); }
 .stage-wash-paid { background: var(--paid-light); }
 .stage:is([data-step='approved'], [data-step='paid']) .stage-wash-approved, .stage[data-step='paid'] .stage-wash-paid { opacity: 1; }
 
-.stage-top { position: relative; display: grid; place-items: center; min-height: 112px; }
+.stage-top { position: relative; display: grid; place-items: center; min-height: 104px; }
 .line { grid-area: 1 / 1; display: flex; align-items: center; gap: 0.3em; max-width: none; min-height: 64px; padding: 8px 24px; border-radius: var(--radius); background: var(--page); box-shadow: var(--float); font-size: var(--title); line-height: 1.2; white-space: nowrap; opacity: 0; }
 .line-words { display: flex; gap: 0.26em; transition: gap 420ms var(--ease-out); }
 .is-split .line-words { gap: 1.3em; }
@@ -119,8 +128,6 @@ body:has(.land) { --gutter: max(clamp(16px, 4vw, 64px), calc((100vw - 1360px) / 
 .land-who .button { font-size: var(--base); }
 
 @media (max-width: 959px) {
-  .hero { grid-template-columns: minmax(0, 1fr); padding-bottom: 32px; }
-  .hero-lead { max-width: 48ch; }
   .land-allow, .land-who { grid-template-columns: minmax(0, 1fr); }
   .land :is(.land-line, .land-allow) { padding-top: 88px; }
   .land h2 { font-size: 2.125rem; }
@@ -142,8 +149,8 @@ body:has(.land) { --gutter: max(clamp(16px, 4vw, 64px), calc((100vw - 1360px) / 
   .hold { inset: auto 4px 4px; padding: 4px; font-size: var(--small); }
   .land :is(.land-line, .land-allow) { padding-top: 64px; }
   .land-line { font-size: var(--large); }
-  .hero-actions { gap: 8px; }
-  .hero-actions .button { padding-inline: 13px; font-size: var(--small); }
+  .stage { margin-inline: calc(8px - var(--gutter)); }
+  .hero-actions { display: grid; }
   .flying { white-space: normal; }
   .land-tries tr { display: grid; grid-template-columns: 5.5rem 1fr; padding: 8px 0; }
   .land-tries :is(th, td), .try-paid :is(th, td) { height: auto; padding: 4px 8px 4px 0; border-radius: 0; }
@@ -155,4 +162,5 @@ body:has(.land) { --gutter: max(clamp(16px, 4vw, 64px), calc((100vw - 1360px) / 
 
 @media (prefers-reduced-motion: reduce) {
   .land *, .land *::before, .land *::after { transition: none !important; }
+  .hero * { animation: none !important; }
 }

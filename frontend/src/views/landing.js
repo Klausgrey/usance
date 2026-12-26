@@ -4,24 +4,24 @@ import { hourLabel } from '../lib/dates.js';
 import { onActions, whileBusy } from '../lib/dom.js';
 import { html, paint } from '../lib/html.js';
 import { explorerUrl } from '../lib/links.js';
-import { cross, tick } from './icons.js';
+import { cross, go, tick } from './icons.js';
 import { playStage } from './landing-motion.js';
 
 const DAYS = [['Mon', 21], ['Tue', 22], ['Wed', 23], ['Thu', 24], ['Fri', 25]];
-const HOURS = [12, 13, 14, 15, 16];
+const HOURS = [13, 14, 15, 16, 17];
 
 // The other payments in the example week. Bola's is written by the animation.
 const OTHERS = [
-  { day: 1, hour: 13, who: 'Ada', amount: 45, state: 'paid' },
-  { day: 2, hour: 12, long: 2, who: 'Musa', amount: 25, state: 'paid' },
+  { day: 1, hour: 14, who: 'Ada', amount: 45, state: 'paid' },
+  { day: 2, hour: 13, long: 2, who: 'Musa', amount: 25, state: 'paid' },
   { day: 3, hour: 14, long: 2, who: 'Tunde', amount: 120, state: 'failed' },
-  { day: 4, hour: 12, who: 'Ngozi', amount: 80, state: 'paid' },
+  { day: 4, hour: 13, who: 'Ngozi', amount: 80, state: 'paid' },
   { day: 4, hour: 15, long: 2, who: 'Zainab', amount: 60, state: 'approved' },
 ];
 const WORDS = { paid: 'Paid', failed: 'Not paid, low balance', approved: 'Approved' };
 
 const other = ({ day, hour, long = 1, who, amount, state }) => html`
-  <div class="pay stage-other look-${state}" style="--day:${day};--row:${hour - 11};--long:${long}" data-day="${day}">
+  <div class="pay stage-other look-${state}" style="--day:${day};--row:${hour - HOURS[0] + 1};--long:${long}" data-day="${day}">
     <strong>Pay ${who} ${amount} USDC</strong><span>${hourLabel(hour)}</span>${long > 1 && html`<span class="pay-state">${WORDS[state]}</span>`}</div>`;
 
 const digits = html`<span class="reel"><span>${[...'0123456789'].map((d) => html`<i>${d}</i>`)}</span></span>`;
@@ -40,8 +40,8 @@ const stage = html`
       <div class="sheet-body">
         ${HOURS.map((hour, i) => html`<span class="sheet-hour" style="--row:${i + 1}" aria-hidden="true">${hourLabel(hour)}</span>`)}
         <div class="sheet-others" aria-hidden="true">${OTHERS.map(other)}</div>
-        <span class="slot" style="--day:5;--row:3;--long:2" aria-hidden="true"></span>
-        <div class="pay bola" style="--day:5;--row:3;--long:2">
+        <span class="slot" style="--day:5;--row:2;--long:2" aria-hidden="true"></span>
+        <div class="pay bola" style="--day:5;--row:2;--long:2">
           <span class="coat coat-approved" aria-hidden="true"></span><span class="coat coat-paid" aria-hidden="true"></span>
           <strong data-land="title">Pay Bola 20 USDC</strong><span data-land="time">2 pm</span>
           <span class="bola-state" aria-hidden="true"><span data-for="approved">${tick}Approved</span><span data-for="paid">${tick}Paid at 2:00 pm</span></span>
@@ -66,9 +66,9 @@ const page = html`
     <section class="hero">
       <h1><span>Write it in your calendar.</span> <span>It gets paid.</span></h1>
       <div class="hero-start">
-        <p class="hero-lead">Add “Pay Bola 20 USDC” to Friday at 2pm. Approve it once, and the money goes out around 2pm.</p>
+        <p class="hero-lead"><span>Add “Pay Bola 20 USDC” to Friday at 2pm.</span> <span>Approve it once, and the money goes out around 2pm.</span></p>
         <div class="hero-actions">
-          <button type="button" class="button" data-action="demo">Try it with test money</button>
+          <button type="button" class="button button-go" data-action="demo"><span data-label>Try it with test money</span>${go}</button>
           <a class="land-own button button-plain" href="/setup">Use my own calendar</a>
         </div>
         <p class="quiet" id="demo-note"></p>

@@ -177,7 +177,7 @@ export function playStage(stage, signal, wait = 0) {
       const left = head.getBoundingClientRect().left - body.getBoundingClientRect().left;
       return { left, y: (row * body.clientHeight) / 5, width: head.offsetWidth };
     };
-    const [a, b, c, d] = [place(4, 0.7), place(4, 5), place(5, 0), place(5, 2)];
+    const [a, b, c, d] = [place(4, 0.7), place(4, 5), place(5, 0), place(5, 1)];
     now.style.width = `${c.width}px`;
     const move = (from, to, duration, easing) => now.animate(
       [{ transform: `translate(${from.left}px, ${from.y}px)`, opacity: 1 }, { transform: `translate(${to.left}px, ${to.y}px)`, opacity: 1 }], { duration, easing, fill: 'both' });

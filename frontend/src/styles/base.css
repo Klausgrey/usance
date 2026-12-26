@@ -71,7 +71,7 @@ a { color: inherit; text-decoration: underline 1px; text-decoration-color: rgb(2
 a:hover { text-decoration-color: currentColor; }
 
 :focus-visible { outline: 2px solid var(--approved); outline-offset: 3px; }
-#header nav a:focus-visible { outline-offset: 0; border-radius: var(--radius-block); }
+#header nav a:not(.button):focus-visible { outline-offset: 0; border-radius: var(--radius-block); }
 :is(h1, h2, main):focus { outline: none; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -98,6 +98,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .button-plain { background: var(--page); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); }
 .button-plain:hover { background: var(--page); box-shadow: inset 0 0 0 1px var(--ink); }
 .button-plain:active { background: var(--quiet); }
+.button-dark { background: var(--ink); }
+.button-dark:hover { background: #000; }
+.button-dark:active { background: #000; }
+/* A button with an arrow on a white block. The block crosses the button on hover. */
+.button-go { --side: 18px; position: relative; overflow: hidden; padding-inline: var(--side) calc(var(--side) + 32px); }
+.button-go > [data-label] { transition: transform 420ms var(--ease-in-out); }
+.go { position: absolute; inset: 4px; display: flex; justify-content: flex-end; pointer-events: none; transition: transform 420ms var(--ease-in-out); }
+.go i { display: grid; place-items: center; width: 36px; height: 100%; border-radius: var(--radius-block); background: var(--page); color: var(--approved); }
+.button-dark .go i { color: var(--ink); }
+.go svg { transform: rotate(-45deg); transition: transform 420ms var(--ease-in-out); }
+@media (hover: hover) {
+  .button-go:not([aria-disabled='true']):hover > [data-label] { transform: translateX(32px); }
+  .button-go:not([aria-disabled='true']):hover .go { transform: translateX(calc(-100% + 36px)); }
+  .button-go:not([aria-disabled='true']):hover .go svg { transform: none; }
+}
+.button-go[aria-disabled='true'] .go i { color: var(--muted); }
 .button[aria-disabled='true'] { background: var(--quiet); box-shadow: none; color: var(--muted); cursor: default; transform: none; }
 .text-button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline 1px rgb(20 26 36 / 0.4); text-underline-offset: 0.22em; }
 .text-button:hover { text-decoration-color: currentColor; }
@@ -112,13 +128,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .brand { display: inline-flex; align-items: center; min-height: 44px; }
 .brand img { display: block; width: auto; height: 26px; }
 /* The menu is words. The page you are on is dark with a line under it, the others are grey. */
-#header nav { display: flex; gap: 24px; margin-left: auto; }
-#header nav a { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--muted); text-decoration: none; transition: color 120ms ease; }
-#header nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 8px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--ease-out); }
-#header nav a:is(:hover, [aria-current]) { color: var(--ink); }
+#header nav { display: flex; align-items: center; gap: 24px; margin-left: auto; }
+#header nav a:not(.button) { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--muted); text-decoration: none; transition: color 120ms ease; }
+#header nav a:not(.button)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 8px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--ease-out); }
+#header nav a:not(.button):is(:hover, [aria-current]) { color: var(--ink); }
 #header nav a[aria-current]::after { transform: none; }
-@media (hover: hover) { #header nav a:not([aria-current]):hover::after { transform: none; opacity: 0.35; } }
-#header nav a:active::after { transform: none; }
+@media (hover: hover) { #header nav a:not(.button, [aria-current]):hover::after { transform: none; opacity: 0.35; } }
+#header nav a:not(.button):active::after { transform: none; }
 main { flex: 1; width: 100%; padding: 0 var(--gutter) 96px; }
 .footer { display: grid; gap: 4px; padding: 32px var(--gutter) 48px; font-size: var(--small); color: var(--muted); }
 .footer p { max-width: 80ch; }
@@ -126,4 +142,5 @@ main { flex: 1; width: 100%; padding: 0 var(--gutter) 96px; }
 .page-top .button { margin-top: 8px; }
 
 @media (max-width: 859px) { #header { min-height: 60px; } }
-@media (prefers-reduced-motion: reduce) { .button, #header nav a::after { transition: background-color 120ms ease; } .button:active { transform: none; } }
+@media (max-width: 479px) { .wide-only { display: none; } #header nav { gap: 16px; } }
+@media (prefers-reduced-motion: reduce) { .button, #header nav a:not(.button)::after { transition: background-color 120ms ease; } .button:active { transform: none; } .button-go > [data-label], .go, .go svg { transition: none; } }
