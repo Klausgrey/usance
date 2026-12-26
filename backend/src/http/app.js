@@ -37,6 +37,7 @@ export function createApp({ demo, payments, signIn }) {
 
   api.post('/demo', async (req, res) => res.status(201).json(toPublic(await demo.start(req.ip))));
   api.get('/demo/:id', async (req, res) => res.json(toPublic(await demo.find(req.params.id))));
+  api.get('/demo/:id/calendar', async (req, res) => res.json(await demo.calendar(req.params.id, req.query)));
   api.post('/demo/:id/approve', async (req, res) => res.json(toPublic(await demo.approve(req.params.id))));
 
   if (signIn) googleRoutes(api, signIn);
@@ -53,11 +54,12 @@ export function createApp({ demo, payments, signIn }) {
   api.post('/me/wallet/usdc/prepare', requireUser, async (req, res) => res.json(await prepareUsdc(req.user)));
   api.post('/me/wallet/usdc/submit', requireUser, async (req, res) => { await submitUsdc(req.user, req.body?.signedXdr); res.status(204).end(); });
   api.put('/me/limit', requireUser, async (req, res) => { await saveLimit(req.user.id, req.body?.amount); await me(req, res); });
-  api.post('/people', requireUser, async (req, res) => { await addPerson(req.user.id, req.body ?? {}); await me(req, res); });
-  api.delete('/people/:id', requireUser, async (req, res) => { await removePerson(req.user.id, req.params.id); await me(req, res); });
+  api.post('/people', requireUser, async (req, res) => { await addPerson(req.user.id, req.body ?? {}); payments.peopleChanged(req.user); await me(req, res); });
+  api.delete('/people/:id', requireUser, async (req, res) => { await removePerson(req.user.id, req.params.id); payments.peopleChanged(req.user); await me(req, res); });
 
   api.get('/calendar', requireUser, async (req, res) => res.json(await payments.calendar(req.user, req.query)));
   api.post('/payments', requireUser, async (req, res) => res.status(201).json(await payments.add(req.user, req.body ?? {})));
+  api.delete('/payments/:id', requireUser, async (req, res) => { await payments.remove(req.user, req.params.id); res.status(204).end(); });
   api.post('/payments/:id/approve/prepare', requireUser, async (req, res) => res.json(await payments.prepareApprove(req.user, req.params.id)));
   api.post('/payments/:id/approve/submit', requireUser, async (req, res) => res.json(await payments.submitApprove(req.user, req.params.id, req.body?.signedXdr)));
   api.post('/payments/:id/cancel/prepare', requireUser, async (req, res) => res.json(await payments.prepareCancel(req.user, req.params.id)));

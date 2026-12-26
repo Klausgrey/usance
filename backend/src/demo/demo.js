@@ -3,14 +3,16 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { config } from '../config.js';
 import { pool } from '../db.js';
-import { toUnits } from '../money.js';
+import { fromUnits, toUnits } from '../money.js';
+import { readRange } from '../payments/range.js';
 import { buildSigned, sendSigned } from '../payments/signed.js';
-import { findPayment, insertPayment } from '../payments/store.js';
+import { findPayment, insertPayment, promisedFrom, showcaseOf, toPublic } from '../payments/store.js';
 import { Problem } from '../problem.js';
 import { contractFor } from '../stellar/contracts.js';
 import { Asset } from '../stellar/sdk.js';
 import { PASSPHRASE } from '../stellar/network.js';
 import { contractPaymentId, tokenBalance } from '../stellar/usance.js';
+import { startShowcase } from './showcase.js';
 
 const AMOUNT = toUnits('0.1');
 const DUE_IN_MS = 2 * 60_000;
@@ -21,6 +23,8 @@ const MIN_XLM = toUnits('5'); // keeps enough for network fees and the account's
 export function createDemo(keys, { onChange }) {
   const { asset, dailyCap, perVisitor } = config.demo;
   const visits = new Map(); // hashed IP address -> times of recent demos
+  const payer = keys.demo.publicKey();
+  let balance = 0n;
   let hasMoney = false;
   let checkedAt = 0;
   let queue = Promise.resolve();
@@ -37,10 +41,11 @@ export function createDemo(keys, { onChange }) {
     const xlm = Asset.native().contractId(PASSPHRASE);
     const reader = keys.fee.publicKey();
     const [token, demoXlm, feeXlm] = await Promise.all([
-      tokenBalance(contractFor(asset).token, keys.demo.publicKey(), reader),
-      tokenBalance(xlm, keys.demo.publicKey(), reader),
+      tokenBalance(contractFor(asset).token, payer, reader),
+      tokenBalance(xlm, payer, reader),
       tokenBalance(xlm, keys.fee.publicKey(), reader),
     ]);
+    balance = token;
     hasMoney = token >= AMOUNT * 10n && demoXlm >= MIN_XLM && feeXlm >= MIN_XLM;
   }
 
@@ -52,7 +57,7 @@ export function createDemo(keys, { onChange }) {
 
   async function startedToday() {
     const { rows } = await pool.query(
-      `SELECT count(*)::int AS count FROM payments WHERE source = 'demo' AND created_at > now() - interval '24 hours'`,
+      `SELECT count(*)::int AS count FROM payments WHERE source = 'demo' AND showcase IS NULL AND created_at > now() - interval '24 hours'`,
     );
     return rows[0].count;
   }
@@ -79,9 +84,59 @@ export function createDemo(keys, { onChange }) {
     return row;
   }
 
+  function write({ name, amount, dueAt, showcase }) {
+    const id = randomUUID();
+    return insertPayment({
+      id,
+      source: 'demo',
+      contractPaymentId: contractPaymentId({ userId: 'demo', source: 'demo', sourceId: id, version: 1 }),
+      asset,
+      payerAddress: payer,
+      payeeName: name,
+      payeeAddress: keys.demoPayee.publicKey(),
+      amount,
+      dueAt,
+      expiresAt: new Date(dueAt.getTime() + WINDOW_MS),
+      showcase,
+    });
+  }
+
+  function approve(id) {
+    return inOrder(async () => {
+      const row = await find(id);
+      if (row.status !== 'planned') return row; // a second click changes nothing
+      const transaction = await buildSigned('approve', row, { seconds: 60 });
+      transaction.sign(keys.demo);
+      try {
+        return await sendSigned('approve', row, transaction);
+      } finally {
+        onChange();
+      }
+    });
+  }
+
+  /** `example` is one of ours. The approval has its own public transaction, worth showing when a payment fails. */
+  const onCalendar = (row) => ({
+    ...toPublic(row),
+    example: Boolean(row.showcase),
+    approvalHash: ['planned', 'missed'].includes(row.status) ? null : row.schedule_hash,
+  });
+
   return {
     find,
     checkMoney,
+
+    /** Fills the demo calendar with our own payments. Answers a function that stops it. */
+    startShowcase: () => startShowcase({ payer, canPay: () => { refreshMoney(); return hasMoney; }, write, approve }),
+
+    /** The demo calendar: this visitor's payment among ours. Other visitors' payments are left out. */
+    async calendar(id, asked) {
+      const { from, to } = readRange(asked);
+      refreshMoney();
+      const [own, examples, promised] = await Promise.all([find(id), showcaseOf(payer, asset, { from, to }), promisedFrom(null, payer, asset)]);
+      const rows = own.showcase || own.due_at < from || own.due_at >= to ? examples : [...examples, own];
+      return { payment: onCalendar(own), payments: rows.map(onCalendar), balance: fromUnits(balance), promised: fromUnits(promised) };
+    },
 
     async status() {
       const code = await closedBecause();
@@ -92,36 +147,15 @@ export function createDemo(keys, { onChange }) {
       const code = await closedBecause();
       if (code) throw new Problem(code, { status: 503 });
       countVisit(ip);
-      const id = randomUUID();
-      const dueAt = new Date(Date.now() + DUE_IN_MS);
-      const row = await insertPayment({
-        id,
-        source: 'demo',
-        contractPaymentId: contractPaymentId({ userId: 'demo', source: 'demo', sourceId: id, version: 1 }),
-        asset,
-        payerAddress: keys.demo.publicKey(),
-        payeeName: 'Bola',
-        payeeAddress: keys.demoPayee.publicKey(),
-        amount: AMOUNT,
-        dueAt,
-        expiresAt: new Date(dueAt.getTime() + WINDOW_MS),
-      });
+      const row = await write({ name: 'Bola', amount: AMOUNT, dueAt: new Date(Date.now() + DUE_IN_MS) });
       onChange();
       return row;
     },
 
-    approve(id) {
-      return inOrder(async () => {
-        const row = await find(id);
-        if (row.status !== 'planned') return row; // a second click changes nothing
-        const transaction = await buildSigned('approve', row, { seconds: 60 });
-        transaction.sign(keys.demo);
-        try {
-          return await sendSigned('approve', row, transaction);
-        } finally {
-          onChange();
-        }
-      });
+    /** Only a visitor's own payment. Ours are left as they are, because everyone sees them. */
+    async approve(id) {
+      if ((await find(id)).showcase) throw new Problem('not_found', { status: 404 });
+      return approve(id);
     },
   };
 }

@@ -9,11 +9,11 @@ const many = async (sql, values) => (await pool.query(sql, values)).rows;
 /** Answers null if this version of the event was already read. */
 export async function insertPayment(payment) {
   return one(
-    `INSERT INTO payments (id, source, contract_payment_id, asset, payer_address, payee_name, payee_address, amount, due_at, expires_at, user_id, event_id, event_version)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+    `INSERT INTO payments (id, source, contract_payment_id, asset, payer_address, payee_name, payee_address, amount, due_at, expires_at, user_id, event_id, event_version, showcase)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
      ON CONFLICT (user_id, event_id, event_version) DO NOTHING RETURNING *`,
     [payment.id ?? randomUUID(), payment.source, payment.contractPaymentId, payment.asset, payment.payerAddress ?? null,
-      payment.payeeName, payment.payeeAddress, payment.amount.toString(), payment.dueAt, payment.expiresAt, payment.userId ?? null, payment.eventId ?? null, payment.eventVersion ?? null],
+      payment.payeeName, payment.payeeAddress, payment.amount.toString(), payment.dueAt, payment.expiresAt, payment.userId ?? null, payment.eventId ?? null, payment.eventVersion ?? null, payment.showcase ?? null],
   );
 }
 
@@ -23,6 +23,13 @@ export const findOwnPayment = (userId, id) => one('SELECT * FROM payments WHERE 
 export const paymentsBetween = (userId, from, to) => many(
   'SELECT * FROM payments WHERE user_id = $1 AND due_at >= $2 AND due_at < $3 ORDER BY due_at',
   [userId, from, to],
+);
+
+/** Our demo wallet's own payments on the demo calendar. No user's payment is ever among them. */
+export const showcaseOf = (payer, asset, { from = '-infinity', to = 'infinity' } = {}) => many(
+  `SELECT * FROM payments WHERE source = 'demo' AND showcase IS NOT NULL AND payer_address = $1 AND asset = $2
+     AND due_at >= $3 AND due_at < $4 ORDER BY due_at`,
+  [payer, asset, from, to],
 );
 
 /** Units already approved or paid in the week around `date`, Monday to Sunday in the user's time zone. */
@@ -37,11 +44,11 @@ export async function usedInWeek(user, date, exceptId = null) {
   return BigInt(units);
 }
 
-/** Units this wallet has approved that haven't gone out yet, in any week. */
+/** Units this wallet has approved that haven't gone out yet, in any week. `userId` is null for the demo wallet. */
 export async function promisedFrom(userId, address, asset) {
   const { units } = await one(
     `SELECT coalesce(sum(amount), 0) AS units FROM payments
-     WHERE user_id = $1 AND payer_address = $2 AND asset = $3 AND status IN ('approved', 'sending')`,
+     WHERE user_id IS NOT DISTINCT FROM $1 AND payer_address = $2 AND asset = $3 AND status IN ('approved', 'sending')`,
     [userId, address, asset],
   );
   return BigInt(units);

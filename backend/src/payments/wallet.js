@@ -8,10 +8,10 @@ import { PASSPHRASE, Refused, accountExists } from '../stellar/network.js';
 import { FURTHEST_DUE_MS, tokenBalance } from '../stellar/usance.js';
 import { rejectedBetween } from '../calendar/store.js';
 import { listPeople } from '../users/store.js';
+import { readRange } from './range.js';
 import { buildSigned, readSigned, sendSigned } from './signed.js';
 import { findOwnPayment, paymentsBetween, promisedFrom, setPayer, toPublic, usedInWeek } from './store.js';
 
-const LONGEST_VIEW_MS = 43 * 24 * 60 * 60_000; // six weeks of a month, and an hour for a clock change
 const EVENT_AMOUNT = /^\d{1,9}(\.\d{1,7})?$/; // the same as a title in calendar/read.js
 const SIGN_SECONDS = 300; // time to read and sign in the wallet
 
@@ -76,9 +76,8 @@ export function createWalletPayments({ reader, sync, onChange }) {
   }
 
   return {
-    async calendar(user, { from: start, to: end }) {
-      const [from, to] = [new Date(start), new Date(end)];
-      if (typeof start !== 'string' || typeof end !== 'string' || !(to > from) || to - from > LONGEST_VIEW_MS) throw new Problem('bad_request');
+    async calendar(user, asked) {
+      const { from, to } = readRange(asked);
       try {
         if (await sync?.refresh(user)) onChange();
       } catch (error) {
@@ -117,6 +116,14 @@ export function createWalletPayments({ reader, sync, onChange }) {
       onChange();
       return toPublic(row);
     },
+
+    async remove(user, id) {
+      await sync.remove(user, await find(user, id));
+      onChange();
+    },
+
+    /** The list of people changed, so events may read differently now. */
+    peopleChanged: (user) => sync?.soon(user.id),
 
     async prepareApprove(user, id) {
       const found = await find(user, id);
