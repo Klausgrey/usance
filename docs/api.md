@@ -1,7 +1,7 @@
 # API used by the front end
 
-Status: `/config`, `/health` and the three `/demo` requests work. Everything about signed in users
-is what the front end already calls, but the server doesn't have it yet, so `/me` always answers 401.
+Status: everything here works except `GET /auth/google`, which isn't built yet. Until then nobody can
+get a session, so the requests for signed in users answer 401, and `rejected` in `/week` is always empty.
 
 To try the requests, import [`usance.postman_collection.json`](usance.postman_collection.json) into Postman.
 
@@ -25,6 +25,11 @@ wording, in `frontend/src/lib/copy.js`.
 | `payee_cannot_receive` | | Contract errors 13 and 6 |
 | `payee_missing` | | The payee's account doesn't exist |
 | `too_early`, `used`, `window_closed` | | Contract errors 102, 101, 103 |
+| `payment_changed` | | It is no longer in the state the page showed, or the signed transaction isn't the one we built |
+| `no_wallet` | | No wallet connected yet |
+| `too_far` | | Due more than 150 days ahead, when the signed permission could end first |
+| `wallet_failed` | | What came back isn't a signed transaction |
+| `bad_address`, `bad_amount`, `bad_name` | | A value that can't be saved |
 | `event_changed` | | The event changed between showing it and approving it |
 | `unknown_result` | | Sent, but the result isn't known yet |
 | `duplicate_name` | | That name is already saved |
@@ -91,9 +96,9 @@ wording, in `frontend/src/lib/copy.js`.
 | `POST /people` | `{ "name", "address" }` | Me |
 | `DELETE /people/:id` | | Me |
 | `GET /week?start=` | | `{ "payments": [Payment], "rejected": [Rejected], "balance": "85", "limit": { "weekly": "200", "used": "45" } }`. `start` is Monday 00:00 in the visitor's time zone, `balance` is null with no wallet |
-| `POST /payments/:id/approve/prepare` | | `{ "xdr", "networkPassphrase" }` |
+| `POST /payments/:id/approve/prepare` | | `{ "xdr", "networkPassphrase", "address" }`, where `address` is the wallet that must sign |
 | `POST /payments/:id/approve/submit` | `{ "signedXdr" }` | Payment |
-| `POST /payments/:id/cancel/prepare` | | `{ "xdr", "networkPassphrase" }` |
+| `POST /payments/:id/cancel/prepare` | | `{ "xdr", "networkPassphrase", "address" }`, where `address` is the wallet that must sign |
 | `POST /payments/:id/cancel/submit` | `{ "signedXdr" }` | Payment |
 | `POST /demo` | | Payment, due in 2 minutes |
 | `GET /demo/:id` | | Payment |
