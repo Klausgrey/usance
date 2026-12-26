@@ -8,10 +8,10 @@ const many = async (sql, values) => (await pool.query(sql, values)).rows;
 
 export async function insertPayment(payment) {
   return one(
-    `INSERT INTO payments (id, source, contract_payment_id, asset, payer_address, payee_name, payee_address, amount, due_at, expires_at, user_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+    `INSERT INTO payments (id, source, contract_payment_id, asset, payer_address, payee_name, payee_address, amount, due_at, expires_at, user_id, event_id, event_version)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`,
     [payment.id ?? randomUUID(), payment.source, payment.contractPaymentId, payment.asset, payment.payerAddress ?? null,
-      payment.payeeName, payment.payeeAddress, payment.amount.toString(), payment.dueAt, payment.expiresAt, payment.userId ?? null],
+      payment.payeeName, payment.payeeAddress, payment.amount.toString(), payment.dueAt, payment.expiresAt, payment.userId ?? null, payment.eventId ?? null, payment.eventVersion ?? null],
   );
 }
 
@@ -158,6 +158,13 @@ export const release = (id, seconds) => one(
      retry_at = now() + make_interval(secs => $2), updated_at = now()
    WHERE id = $1 AND status = 'sending' RETURNING *`,
   [id, seconds],
+);
+
+/** Claimed, but its event was edited or deleted. Nothing was sent. */
+export const holdChanged = (id) => one(
+  `UPDATE payments SET status = 'approved', changed = true, updated_at = now()
+   WHERE id = $1 AND status = 'sending' AND execute_hash IS NULL RETURNING *`,
+  [id],
 );
 
 /** Planned payments whose window closed without an approval. */

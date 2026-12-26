@@ -2,7 +2,9 @@
 //   FEE_SECRET         pays network fees for `execute`. Holds test XLM only.
 //   DEMO_SECRET        our demo wallet, used only in the judge demo.
 //   DEMO_PAYEE_SECRET  "Bola" in the judge demo.
+//   TOKEN_KEY          not a Stellar key. It encrypts Google refresh tokens in the database.
 // Keys come from the environment. Any that are missing are made once and kept in KEYS_FILE.
+import { randomBytes } from 'node:crypto';
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { config } from './config.js';
@@ -31,12 +33,16 @@ export async function loadKeys() {
     }
     keys[key] = Keypair.fromSecret(process.env[name] || saved[name]);
   }
+  if (!process.env.TOKEN_KEY && !saved.TOKEN_KEY) {
+    saved.TOKEN_KEY = randomBytes(32).toString('hex');
+    made = true;
+  }
   if (made) {
     await mkdir(dirname(config.keysFile), { recursive: true });
     await writeFile(config.keysFile, `${JSON.stringify(saved, null, 2)}\n`, { mode: 0o600 });
     await chmod(config.keysFile, 0o600);
   }
-  return keys;
+  return { keys, tokenKey: process.env.TOKEN_KEY || saved.TOKEN_KEY };
 }
 
 /** A trustline is an account's one time permission to hold a token such as USDC. */

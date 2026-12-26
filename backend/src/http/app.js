@@ -4,13 +4,14 @@ import { config } from '../config.js';
 import { toPublic } from '../payments/store.js';
 import { Problem } from '../problem.js';
 import { endSession, requireUser } from '../users/session.js';
+import { googleRoutes } from './google.js';
 import { addPerson, describe, removePerson, saveLimit, saveWallet } from '../users/store.js';
 
 const PAGES = fileURLToPath(new URL('../../../frontend/dist/', import.meta.url));
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 /** The API under /api, and the built front end for everything else. */
-export function createApp({ demo, payments }) {
+export function createApp({ demo, payments, signIn }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -30,13 +31,14 @@ export function createApp({ demo, payments }) {
 
   api.get('/health', (req, res) => res.json({ ok: true }));
   api.get('/config', async (req, res) => {
-    res.json({ network: 'testnet', google: false, demo: await demo.status() });
+    res.json({ network: 'testnet', google: Boolean(signIn), demo: await demo.status() });
   });
 
   api.post('/demo', async (req, res) => res.status(201).json(toPublic(await demo.start(req.ip))));
   api.get('/demo/:id', async (req, res) => res.json(toPublic(await demo.find(req.params.id))));
   api.post('/demo/:id/approve', async (req, res) => res.json(toPublic(await demo.approve(req.params.id))));
 
+  if (signIn) googleRoutes(api, signIn);
   api.post('/auth/logout', async (req, res) => {
     await endSession(req, res);
     res.status(204).end();

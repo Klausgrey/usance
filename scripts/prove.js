@@ -29,7 +29,7 @@ const xlm = (stroops) => `${(Number(stroops) / 1e7).toFixed(4)} XLM`;
 const say = (text, hash) => console.log(`${text}\n  ${explorerUrl(hash)}`);
 
 await requireTestnet();
-const keys = name === 'XLM' ? null : await loadKeys(); // new accounts have no test USDC
+const keys = name === 'XLM' ? null : (await loadKeys()).keys; // new accounts have no test USDC
 const payer = keys?.demo ?? Keypair.random();
 const helper = Keypair.random(); // pays network fees, like the server will
 const payee = keys?.demoPayee ?? Keypair.random();

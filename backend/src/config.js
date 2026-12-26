@@ -19,6 +19,10 @@ if (!env.DATABASE_URL) {
   throw new Error('DATABASE_URL is missing. Put your Postgres connection string in backend/.env, as shown in .env.example.');
 }
 
+if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
+  throw new Error('Google sign in needs both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in backend/.env.');
+}
+
 const port = number('PORT', 3000);
 
 export const config = {
@@ -29,6 +33,8 @@ export const config = {
   /** How many proxies sit in front of the app, so visitors' real IP addresses are seen. */
   trustProxy: number('TRUST_PROXY', 0),
   keysFile: env.KEYS_FILE || fileURLToPath(new URL('../data/keys.json', import.meta.url)),
+  /** Null when there are no Google credentials. The judge demo works without them. */
+  google: env.GOOGLE_CLIENT_ID ? { clientId: env.GOOGLE_CLIENT_ID.trim(), clientSecret: env.GOOGLE_CLIENT_SECRET.trim() } : null,
   demo: {
     asset: oneOf('DEMO_ASSET', ['XLM', 'USDC']),
     dailyCap: number('DEMO_DAILY_CAP', 200),

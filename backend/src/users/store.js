@@ -20,11 +20,29 @@ export async function describe(userId) {
   ]);
   return {
     email: user.email,
-    google: 'ok',
+    google: user.google_token ? 'ok' : 'reconnect',
     wallet: user.wallet,
     weeklyLimit: user.weekly_limit && fromUnits(user.weekly_limit),
     people,
   };
+}
+
+export const listPeople = async (userId) => (await pool.query('SELECT name, address FROM people WHERE user_id = $1', [userId])).rows;
+
+export async function hasGoogleToken(googleId) {
+  const { rows } = await pool.query('SELECT 1 FROM users WHERE google_id = $1 AND google_token IS NOT NULL', [googleId]);
+  return rows.length > 0;
+}
+
+/** Adds the person on their first sign in, and keeps their email and time zone fresh after that. */
+export async function saveGoogleUser({ googleId, email, timeZone, refreshToken }, tokenBox) {
+  const { rows: [user] } = await pool.query(
+    `INSERT INTO users (id, google_id, email, time_zone) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (google_id) DO UPDATE SET email = $3, time_zone = $4 RETURNING *`,
+    [randomUUID(), googleId, email, timeZone],
+  );
+  if (refreshToken) await pool.query('UPDATE users SET google_token = $2 WHERE id = $1', [user.id, tokenBox.seal(refreshToken, user.id)]);
+  return user;
 }
 
 export async function saveWallet(userId, address) {

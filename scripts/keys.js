@@ -6,7 +6,7 @@ import { loadKeys, prepareAccounts } from '../backend/src/keys.js';
 import { requireTestnet } from '../backend/src/stellar/network.js';
 
 await requireTestnet();
-const keys = await loadKeys();
+const { keys } = await loadKeys();
 await prepareAccounts(keys);
 console.log(`Fee account:       ${keys.fee.publicKey()}`);
 console.log(`Demo wallet:       ${keys.demo.publicKey()}`);

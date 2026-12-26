@@ -7,13 +7,14 @@ import { refusalFrom } from '../stellar/errors.js';
 import { PASSPHRASE, Refused, accountExists } from '../stellar/network.js';
 import { Transaction, TransactionBuilder } from '../stellar/sdk.js';
 import { FURTHEST_DUE_MS, tokenBalance } from '../stellar/usance.js';
+import { rejectedBetween } from '../calendar/store.js';
 import { buildSigned, sendSigned } from './signed.js';
 import { findOwnPayment, paymentsBetween, setPayer, toPublic, usedInWeek } from './store.js';
 
 const DAY_MS = 24 * 60 * 60_000;
 const SIGN_SECONDS = 300; // time to read and sign in the wallet
 
-export function createWalletPayments({ reader, onChange }) {
+export function createWalletPayments({ reader, sync, onChange }) {
   /** A balance in units, or null if this address can't hold the token yet. */
   async function balanceOf(asset, address) {
     try {
@@ -28,6 +29,16 @@ export function createWalletPayments({ reader, onChange }) {
     const row = await findOwnPayment(user.id, id);
     if (!row) throw new Problem('not_found', { status: 404 });
     return row;
+  }
+
+  /** The event may have been edited since the page showed it. */
+  async function checkEvent(user, row) {
+    if (row.source !== 'calendar') return;
+    try {
+      await sync.confirm(user, row);
+    } finally {
+      onChange();
+    }
   }
 
   async function checkLimit(user, row) {
@@ -74,14 +85,20 @@ export function createWalletPayments({ reader, onChange }) {
     async week(user, start) {
       const from = new Date(start);
       if (typeof start !== 'string' || Number.isNaN(from.getTime())) throw new Problem('bad_request');
-      const [rows, used, balance] = await Promise.all([
+      try {
+        if (await sync?.refresh(user)) onChange();
+      } catch (error) {
+        console.error('Calendar read:', error.message); // the page still shows what we know
+      }
+      const [rows, used, balance, rejected] = await Promise.all([
         paymentsBetween(user.id, from, new Date(from.getTime() + 7 * DAY_MS)),
         usedInWeek(user, new Date(from.getTime() + 3.5 * DAY_MS)),
         user.wallet ? balanceOf('USDC', user.wallet) : null,
+        rejectedBetween(user.id, from, new Date(from.getTime() + 7 * DAY_MS)),
       ]);
       return {
         payments: rows.map(toPublic),
-        rejected: [],
+        rejected,
         balance: user.wallet ? fromUnits(balance ?? 0n) : null,
         limit: { weekly: user.weekly_limit && fromUnits(user.weekly_limit), used: fromUnits(used) },
       };
@@ -90,6 +107,7 @@ export function createWalletPayments({ reader, onChange }) {
     async prepareApprove(user, id) {
       const found = await find(user, id);
       if (!['planned', 'missed'].includes(found.status)) throw new Problem('payment_changed', { status: 409 });
+      await checkEvent(user, found);
       await checkApproval(user, found);
       const row = await setPayer(id, user.wallet) ?? found;
       return forWallet(row, await buildSigned('approve', row, { seconds: SIGN_SECONDS }));
@@ -97,6 +115,7 @@ export function createWalletPayments({ reader, onChange }) {
 
     async submitApprove(user, id, signedXdr) {
       const row = await find(user, id);
+      await checkEvent(user, row);
       await checkLimit(user, row); // others may have been approved while the wallet was open
       return submit('approve', row, signedXdr);
     },
