@@ -1,4 +1,9 @@
-# Usance
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-on-dark.svg">
+    <img src="docs/logo.svg" alt="Usance" width="280">
+  </picture>
+</h1>
 
 Write "Pay Bola 20 USDC" in your own Google Calendar and approve it once with your own Stellar wallet.
 **The money stays in your wallet until the payment is due.** Then it goes out, and the event changes to "Paid" with a public link.
