@@ -1,0 +1,23 @@
+[package]
+name = "usance"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = "=30.1.0"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true # adding up amounts must fail, never wrap around
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
