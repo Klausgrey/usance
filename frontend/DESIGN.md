@@ -43,7 +43,7 @@ on something that floats above the page.
 
 ## First screen
 
-Follows two heroes from 21st.dev, chosen by NIc, in our own type, colours and shapes:
+Follows two heroes from 21st.dev, in our own type, colours and shapes:
 - Product Hero with Demo Panel (21st.dev/@felipemenezes098/components/hero-14): words in the middle, then a
   rounded colour panel with the product floating in it. Our product is the example week.
 - Agency Hero Section (21st.dev/@shadcnspace/components/hero-01): the button with an arrow that crosses it on
