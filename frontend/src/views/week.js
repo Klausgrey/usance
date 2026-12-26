@@ -109,7 +109,7 @@ export async function week(root, { me, query, signal, navigate }) {
     problem.textContent = '';
     busy = true;
     try {
-      await whileBusy(button, label, () => work(payment, me.wallet));
+      await whileBusy(button, label, () => work(payment));
       await refresh();
       if (!signal.aborted) root.querySelector('#panel-title')?.focus();
     } catch (error) {

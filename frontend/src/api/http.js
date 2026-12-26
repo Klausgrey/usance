@@ -48,15 +48,15 @@ export const removePerson = (personId) => request('DELETE', `/people/${id(person
 export const getWeek = (start) => request('GET', `/week?start=${id(start.toISOString())}`);
 
 /** The server builds the transaction, the wallet signs it here, the server checks and sends it. */
-async function signed(paymentId, action, address) {
+async function signed(paymentId, action) {
   const path = `/payments/${id(paymentId)}/${action}`;
-  const { xdr, networkPassphrase } = await request('POST', `${path}/prepare`);
+  const { xdr, networkPassphrase, address } = await request('POST', `${path}/prepare`);
   const signedXdr = await sign(xdr, { networkPassphrase, address });
   return request('POST', `${path}/submit`, { signedXdr });
 }
 
-export const approve = (payment, address) => signed(payment.id, 'approve', address);
-export const cancel = (payment, address) => signed(payment.id, 'cancel', address);
+export const approve = (payment) => signed(payment.id, 'approve');
+export const cancel = (payment) => signed(payment.id, 'cancel');
 
 export const startDemo = () => request('POST', '/demo');
 export const getDemo = (demoId) => request('GET', `/demo/${id(demoId)}`);
