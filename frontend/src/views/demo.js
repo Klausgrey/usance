@@ -3,6 +3,7 @@ import { api, isSample } from '../api/index.js';
 import { problemText, reasonText, statusWord } from '../lib/copy.js';
 import { MINUTE, dateKey, startOfWeek, time, weekTitle } from '../lib/dates.js';
 import { announce, onActions, repeat, whileBusy } from '../lib/dom.js';
+import { calm, scatter, spring } from '../lib/motion.js';
 import { html, paint } from '../lib/html.js';
 import { explorerUrl } from '../lib/links.js';
 import { showAmount } from '../lib/money.js';
@@ -101,19 +102,18 @@ export async function demo(root, { params, signal, navigate }) {
     <div class="moments-slot"></div>
     <div class="window">
       <div class="toolbar"><p class="toolbar-title">${weekTitle(startOfWeek(payment.dueAt))}</p></div>
-      <div class="workspace workspace-demo"><div class="workspace-week"></div><aside class="panel" aria-labelledby="panel-title"></aside></div>
+      <div class="workspace workspace-demo"><div class="workspace-week"></div><aside class="panel" aria-labelledby="panel-title"></aside><div class="bits" aria-hidden="true"></div></div>
     </div>
     <div class="behind"></div></div>`);
   const line = root.querySelector('.moments-slot');
   const week = root.querySelector('.workspace-week');
   const side = root.querySelector('.panel');
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /** The wait fills with blue at the speed of the clock. It is the time that has really passed. */
   const fill = () => {
     const bar = line.querySelector('[data-fill]');
     const left = new Date(payment.dueAt) - Date.now();
-    if (!bar || left <= 0 || calm.matches) return;
+    if (!bar || left <= 0 || calm()) return;
     const from = Math.max(0, 1 - left / WAIT);
     bar.animate([{ transform: `scaleX(${from})` }, { transform: 'scaleX(1)' }], { duration: left, fill: 'backwards' });
   };
@@ -121,7 +121,7 @@ export async function demo(root, { params, signal, navigate }) {
   const draw = ({ moved = false } = {}) => {
     if (paint(line, moments(payment, Boolean(landedId)))) {
       fill();
-      if (moved && !calm.matches) {
+      if (moved && !calm()) {
         line.querySelector('.moment-now').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
       }
     }
@@ -135,6 +135,15 @@ export async function demo(root, { params, signal, navigate }) {
     paint(root.querySelector('.behind'), behind(payment));
   };
 
+  /** The money has arrived: the block jumps, and squares fly out of it. */
+  const land = () => {
+    const space = root.querySelector('.workspace-demo');
+    const paid = week.querySelector('.block').getBoundingClientRect();
+    const from = space.getBoundingClientRect();
+    week.querySelector('.block').animate([{ transform: 'scale(1.08)' }, { transform: 'none' }], spring(300, 14));
+    scatter(space.querySelector('.bits'), { x: paid.left - from.left + paid.width / 2, y: paid.top - from.top + 20 });
+  };
+
   const update = (next) => {
     if (signal.aborted) return;
     const moved = next.status !== payment.status;
@@ -144,6 +153,7 @@ export async function demo(root, { params, signal, navigate }) {
     }
     payment = next;
     draw({ moved });
+    if (moved && next.status === 'paid' && !calm()) land();
   };
 
   const showProblem = (error) => { root.querySelector('#panel-problem').textContent = error ? problemText(error) : ''; };
