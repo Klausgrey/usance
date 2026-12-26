@@ -9,7 +9,7 @@ import { FURTHEST_DUE_MS, tokenBalance } from '../stellar/usance.js';
 import { rejectedBetween } from '../calendar/store.js';
 import { listPeople } from '../users/store.js';
 import { buildSigned, readSigned, sendSigned } from './signed.js';
-import { findOwnPayment, paymentsBetween, setPayer, toPublic, usedInWeek } from './store.js';
+import { findOwnPayment, paymentsBetween, promisedFrom, setPayer, toPublic, usedInWeek } from './store.js';
 
 const LONGEST_VIEW_MS = 43 * 24 * 60 * 60_000; // six weeks of a month, and an hour for a clock change
 const EVENT_AMOUNT = /^\d{1,9}(\.\d{1,7})?$/; // the same as a title in calendar/read.js
@@ -84,10 +84,11 @@ export function createWalletPayments({ reader, sync, onChange }) {
       } catch (error) {
         console.error('Calendar read:', error.message); // the page still shows what we know
       }
-      const [rows, used, balance, rejected] = await Promise.all([
+      const [rows, used, balance, promised, rejected] = await Promise.all([
         paymentsBetween(user.id, from, to),
         usedInWeek(user, new Date()),
         user.wallet ? balanceOf('USDC', user.wallet) : null,
+        user.wallet ? promisedFrom(user.id, user.wallet, 'USDC') : null,
         rejectedBetween(user.id, from, to),
       ]);
       const ready = balance === null ? 'no_usdc' : 'ready';
@@ -96,6 +97,7 @@ export function createWalletPayments({ reader, sync, onChange }) {
         rejected,
         wallet: user.wallet && (ready === 'ready' || await accountExists(user.wallet) ? ready : 'empty'),
         balance: user.wallet ? fromUnits(balance ?? 0n) : null,
+        promised: user.wallet ? fromUnits(promised) : null,
         limit: { weekly: user.weekly_limit && fromUnits(user.weekly_limit), used: fromUnits(used) },
       };
     },

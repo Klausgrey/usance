@@ -102,7 +102,7 @@ wording, in `frontend/src/lib/copy.js`.
 | `PUT /me/limit` | `{ "amount" }` | Me |
 | `POST /people` | `{ "name", "address" }` | Me |
 | `DELETE /people/:id` | | Me |
-| `GET /calendar?from=&to=` | | `{ "payments": [Payment], "rejected": [Rejected], "wallet": "ready", "balance": "85", "limit": { "weekly": "200", "used": "45" } }`. Up to six weeks. `used` is for this week, `balance` and `wallet` are null with no wallet. `wallet` is `empty` (no test XLM yet), `no_usdc` (can't hold USDC yet) or `ready` |
+| `GET /calendar?from=&to=` | | `{ "payments": [Payment], "rejected": [Rejected], "wallet": "ready", "balance": "85", "promised": "7.5", "limit": { "weekly": "200", "used": "45" } }`. Up to six weeks. `used` is for this week, `promised` is the USDC in approved payments that haven't gone out yet. `balance`, `promised` and `wallet` are null with no wallet. `wallet` is `empty` (no test XLM yet), `no_usdc` (can't hold USDC yet) or `ready` |
 | `POST /payments` | `{ "personId", "amount": "20", "dueAt" }` | 201 and a planned Payment. It writes "Pay Bola 20 USDC" in the Payments calendar in Google. The wallet still has to approve it |
 | `POST /payments/:id/approve/prepare` | | `{ "xdr", "networkPassphrase", "address" }`, where `address` is the wallet that must sign |
 | `POST /payments/:id/approve/submit` | `{ "signedXdr" }` | Payment |

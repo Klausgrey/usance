@@ -37,6 +37,16 @@ export async function usedInWeek(user, date, exceptId = null) {
   return BigInt(units);
 }
 
+/** Units this wallet has approved that haven't gone out yet, in any week. */
+export async function promisedFrom(userId, address, asset) {
+  const { units } = await one(
+    `SELECT coalesce(sum(amount), 0) AS units FROM payments
+     WHERE user_id = $1 AND payer_address = $2 AND asset = $3 AND status IN ('approved', 'sending')`,
+    [userId, address, asset],
+  );
+  return BigInt(units);
+}
+
 // Approving and cancelling. The payer signs both, so both keep a hash, an end time and a sent time.
 
 const SIGNED = {
