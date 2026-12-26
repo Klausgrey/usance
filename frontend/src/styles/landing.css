@@ -1,35 +1,201 @@
-/* Landing: a pink panel with faint calendar lines, and the calendar resting on its edge */
-.on-landing #header { margin-bottom: 0; }
-.stage {
-  display: grid; justify-items: center; gap: 18px; max-width: 1200px; margin: -58px auto 0; padding: 128px 24px 190px;
-  border-radius: 32px; text-align: center;
-  background:
-    linear-gradient(rgb(120 50 40 / 0.055) 1px, transparent 1px) 0 0 / 100% 44px,
-    linear-gradient(90deg, rgb(120 50 40 / 0.055) 1px, transparent 1px) 50% 0 / 88px 100%,
-    linear-gradient(#fbe3e7, #fad9c8 48%, #f8d2d2);
+/* Landing. The page is a calendar: fine lines, and payment blocks as the only colour. */
+.land { --rail: 72px; --cell: clamp(76px, 5.6vw, 104px); margin-inline: calc(var(--gutter) * -1); }
+.land-planned { background: var(--planned); color: var(--ink); }
+.land-approved { background: var(--approved); color: var(--page); }
+.land-paid { background: var(--paid); color: var(--page); }
+.land-failed { background: var(--failed); color: var(--page); }
+
+/* The first screen is a week. The headline takes up Monday to Wednesday like any other event. */
+.land-week {
+  --off: 0; position: relative; display: grid; overflow: clip; border-bottom: 1px solid var(--line);
+  grid-template-columns: var(--rail) repeat(7, minmax(0, 1fr));
+  grid-template-rows: 44px repeat(9, minmax(var(--cell), auto));
 }
-.stage h1 { max-width: 13em; font-size: clamp(2.5rem, 5.4vw, 4.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.035em; }
-.lead-text { font-size: 1.25rem; line-height: 1.45; max-width: 46ch; }
-.lead-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
-.stage-note { font-size: var(--small); }
-.showcase { position: relative; max-width: 1040px; margin: -150px auto 0; }
-.note {
-  position: absolute; width: 230px; padding: 16px 18px; background: #fbd3d3; color: #15161a;
-  border: 2px solid #15161a; border-radius: 14px 22px 12px 26px / 24px 12px 22px 14px;
-  font: 500 1.1875rem/1.3 var(--hand); text-align: center;
+.land-hour { grid-column: 1 / -1; grid-row: var(--row); padding: 6px 0 0 12px; border-top: 1px solid var(--line); font-size: 0.875rem; color: var(--muted); }
+.land-dayline { grid-column: calc(var(--day) + 1 - var(--off)); grid-row: 1 / -1; padding: 10px 12px; border-left: 1px solid var(--line); font: 600 var(--base)/1.4 var(--display); }
+.land-headline, .land-start { position: relative; z-index: 1; margin: 1px 0 0 1px; background: var(--page); }
+.land-headline { grid-column: 2 / span 3; grid-row: 2 / span 4; padding: 28px 8px 20px 28px; font-size: clamp(3rem, 6.9vw - 11px, 7.25rem); font-weight: 700; line-height: 0.98; letter-spacing: -0.035em; text-wrap: wrap; }
+.land-headline span { display: block; max-width: 8.2em; }
+.land-start { grid-column: 2 / span 3; grid-row: 6 / span 3; display: grid; align-content: start; gap: 14px; padding: 12px 24px 24px 28px; }
+.land-lead { font-size: clamp(1.125rem, 1.45vw, 1.5rem); line-height: 1.45; max-width: 40ch; }
+.land-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 4px; }
+.land-own { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; }
+
+.land-events { display: contents; }
+.land-event {
+  position: relative; z-index: 2; overflow: hidden; margin: 3px 6px 3px 5px; padding: 8px 10px; border-radius: var(--radius-block);
+  grid-column: calc(var(--day) + 1 - var(--off)); grid-row: var(--row) / span var(--long); font-size: var(--small); line-height: 1.35;
 }
-.note .arrow { position: absolute; width: 120px; height: 70px; fill: none; stroke: #ef5a4c; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
-.note-write { right: -72px; bottom: 210px; }
-.note-write .arrow { right: 100%; top: 14px; }
-.note-paid { left: -84px; bottom: 60px; }
-.note-paid .arrow { left: 100%; top: 0; width: 68px; height: 48px; transform: scale(-1, -1); }
-.how { margin-top: 112px; }
-.how h2 { font-size: var(--title); text-align: center; }
-.how ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; max-width: 1200px; margin: 32px auto 0; padding: 0; list-style: none; counter-reset: step; }
-.how li { display: grid; align-content: start; gap: 10px; padding: 28px; border-radius: var(--round); background: var(--page); box-shadow: 0 1px 2px rgb(60 20 20 / 0.1), 0 12px 32px -8px rgb(60 20 20 / 0.12); counter-increment: step; }
-.how li::before { content: counter(step); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--text); color: var(--page); font: 650 1.125rem/1 var(--display); }
-.how h3 { margin-top: 6px; font-size: var(--large); }
-.typed { width: fit-content; margin-top: 4px; padding: 8px 14px; border-radius: var(--radius); background: var(--planned-block); font: 600 var(--base)/1.3 var(--display); }
-.promise { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px 48px; max-width: 1200px; margin: 112px auto 24px; }
-.promise h2 { font-size: var(--title); }
-.promise div { display: grid; gap: 16px; }
+.land-event p { position: relative; }
+.land-event strong { display: block; font: 650 1.0625rem/1.25 var(--display); }
+.land-event span { display: block; }
+.land-event .land-event-state { display: flex; align-items: center; gap: 4px; }
+.land-event .tick { width: 14px; height: 14px; }
+.land-caption { max-width: none; padding: 12px var(--gutter) 0 calc(var(--rail) + 28px); }
+
+/* A block flies in wearing the colour it had one step earlier, stops just short, clicks into its hour and changes. */
+.is-arriving .land-event { animation: land-arrive 720ms calc(var(--i) * 45ms) both; }
+.is-arriving .land-event::before { content: ''; position: absolute; inset: 0; background: var(--approved); animation: land-uncover 300ms calc(var(--i) * 45ms + 540ms) var(--ease-out) both; }
+.is-arriving :is(.land-planned, .land-approved)::before { background: var(--planned); }
+.is-arriving .land-event p { animation: land-appear 200ms calc(var(--i) * 45ms + 620ms) ease both; }
+@keyframes land-arrive {
+  0% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--turn)); animation-timing-function: var(--ease-out); }
+  20% { opacity: 1; }
+  68% { opacity: 1; transform: translate(calc(var(--x) * 0.05), -12px) rotate(calc(var(--turn) * 0.25)); animation-timing-function: var(--ease-settle); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes land-uncover { from { clip-path: inset(0); } to { clip-path: inset(100% 0 0 0); } }
+@keyframes land-appear { from { opacity: 0; } to { opacity: 1; } }
+
+/* One payment, close up: Friday from 1 to 5 pm */
+.land-story { --px: 50%; --py: 50%; display: grid; grid-template-columns: minmax(300px, 4fr) 8fr; margin-top: 112px; background: var(--quiet); border-block: 1px solid var(--line); }
+.land-story h2 { font-size: clamp(2rem, 3.2vw, 3.25rem); letter-spacing: -0.02em; }
+.land-story-words { display: grid; align-content: center; gap: 16px; padding: 48px 32px 48px var(--gutter); }
+.land-says { display: grid; margin-top: 16px; font-size: 1.25rem; line-height: 1.45; }
+.land-says p { grid-area: 1 / 1; max-width: 30ch; opacity: 0; visibility: hidden; transition: opacity 180ms ease, visibility 0s 180ms; }
+.land-says strong { display: block; font: 650 1.5rem/1.4 var(--display); }
+.land-story[data-state='planned'] [data-for='planned'],
+.land-story[data-state='approved'] [data-for='approved'],
+.land-story[data-state='paid'] [data-for='paid'] { opacity: 1; visibility: visible; transition: opacity 240ms 120ms ease; }
+
+.land-friday { --hour: clamp(112px, 10vw, 168px); position: relative; display: grid; grid-template: repeat(4, var(--hour)) / var(--rail) minmax(0, 1fr); padding-top: 24px; border-left: 1px solid var(--line); background: var(--page); }
+.land-friday-hour { grid-column: 1 / -1; grid-row: var(--row); padding: 6px 0 0 12px; border-top: 1px solid var(--line); font-size: 0.875rem; color: var(--muted); }
+.land-now { grid-column: 1 / -1; grid-row: 1; align-self: start; height: 2px; margin-left: calc(var(--rail) - 10px); background: var(--ink); opacity: 0; transform: translateY(calc(var(--hour) * 0.2)); }
+.land-now::before { content: ''; position: absolute; left: 0; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: inherit; }
+[data-state='paid'] .land-now { opacity: 1; transform: translateY(var(--hour)); transition: opacity 120ms ease, transform 460ms var(--ease-in-out); }
+
+.land-big { grid-column: 2; grid-row: 2 / span 2; position: relative; container-type: inline-size; overflow: hidden; margin: 4px var(--gutter) 4px 8px; padding: 0; border: 0; border-radius: var(--radius-block); background: var(--planned); text-align: left; transition: transform 160ms var(--ease-out); touch-action: manipulation; }
+.land-big:active { transform: scale(0.985); }
+.land-coat { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto auto; padding: clamp(14px, 3cqi, 28px); font-size: clamp(1rem, 2.4cqi, 1.25rem); line-height: 1.4; }
+.land-coat-title { align-self: center; font: 700 clamp(2.125rem, 9.4cqi, 6.5rem)/1 var(--display); letter-spacing: -0.03em; }
+.land-coat-status { display: flex; align-items: center; gap: 6px; font-weight: 650; }
+.land-coat-next { width: fit-content; text-decoration: underline 1px; text-underline-offset: 0.2em; }
+.land-letter { position: relative; }
+
+.land-coat-approved { clip-path: circle(0 at var(--px) var(--py)); }
+.land-coat-paid { clip-path: inset(0 0 100% 0); transition: clip-path 320ms var(--ease-out); }
+:is([data-state='approved'], [data-state='paid']) .land-coat-approved { clip-path: circle(145% at var(--px) var(--py)); transition: clip-path 600ms var(--ease-in-out); }
+[data-state='paid'] .land-coat-paid { clip-path: inset(0); transition: clip-path 480ms 380ms var(--ease-in-out); }
+.land-coat-approved .tick { clip-path: inset(0 100% 0 0); }
+:is([data-state='approved'], [data-state='paid']) .land-coat-approved .tick { clip-path: inset(0); transition: clip-path 260ms 440ms var(--ease-out); }
+
+.land-stamp { position: absolute; right: 3cqi; bottom: 3cqi; width: clamp(92px, 19cqi, 176px); opacity: 0; transform: scale(1.7) rotate(14deg); }
+.land-stamp .stamp { display: block; width: 100%; }
+[data-state='paid'] .land-stamp { opacity: 1; transform: none; transition: opacity 90ms 800ms ease, transform 300ms 800ms var(--ease-settle); }
+[data-state='paid'] .land-big { animation: land-thud 260ms 960ms var(--ease-out); }
+@keyframes land-thud { 35% { transform: translateY(4px) scale(0.992); } }
+
+/* The title is typed one letter at a time, with a caret that follows. */
+[data-auto='waiting'] .land-coat-planned .land-letter { opacity: 0; }
+.is-typing .land-coat-planned .land-letter { animation: land-appear 1ms calc(var(--i) * 55ms + 260ms) both; }
+.is-typing .land-coat-planned .land-letter::after { content: ''; position: absolute; left: calc(100% + 0.04em); top: 0.16em; width: 0.06em; height: 1em; background: currentColor; opacity: 0; animation: land-caret 60ms calc(var(--i) * 55ms + 260ms); }
+@keyframes land-caret { from, to { opacity: 1; } }
+
+/* Thursday to Friday on one unbroken bar */
+.land-line { padding: 128px var(--gutter) 0; }
+.land-line h2, .land-allow h2 { font-size: clamp(1.75rem, 2.6vw, 2.5rem); letter-spacing: -0.015em; }
+.land-line ol { display: grid; grid-template-columns: 3fr 6fr 4fr; margin-top: 36px; }
+.land-bar { display: flex; align-items: center; gap: 6px; height: 56px; margin-bottom: 20px; padding: 0 16px; font: 650 1.125rem/1 var(--display); }
+.land-step-write .land-bar { border-radius: var(--radius-block) 0 0 var(--radius-block); }
+.land-step-paid .land-bar { border-radius: 0 var(--radius-block) var(--radius-block) 0; }
+.land-line h3 { font-size: 1.25rem; }
+.land-line li p { max-width: 44ch; margin-top: 6px; }
+.land-line li :is(h3, p) { margin-right: 32px; }
+
+/* What the approval allows, tried against the clock */
+.land-allow { display: grid; grid-template-columns: 5fr 7fr; gap: 40px clamp(40px, 6vw, 112px); align-items: start; padding: 144px var(--gutter) 0; }
+.land-allow-words { display: grid; gap: 16px; }
+.land-allow dl { margin: 12px 0 8px; border-top: 1px solid var(--line); }
+.land-allow dl div { display: grid; grid-template-columns: 7rem 1fr; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.land-allow dt { color: var(--muted); }
+.land-allow dd { font: 650 1.375rem/1.25 var(--display); }
+.land-tries { display: grid; grid-template: repeat(4, minmax(104px, auto)) / 80px minmax(0, 1fr); border-bottom: 1px solid var(--line); }
+.land-tries::before { content: ''; grid-column: 1 / -1; grid-row: 2 / span 2; background: var(--approved-light); }
+.land-try-hour { grid-column: 1 / -1; grid-row: var(--row); padding: 6px 0 0 12px; border-top: 1px solid var(--line); font-size: 0.875rem; color: var(--muted); }
+.land-try-hour strong { display: block; color: var(--ink); }
+.land-try { grid-column: 2; grid-row: var(--row); display: grid; align-content: center; margin: 5px 8px 4px 0; padding: 8px 16px; border-radius: var(--radius-block); }
+.land-try strong { display: flex; align-items: center; gap: 8px; font: 650 1.25rem/1.3 var(--display); }
+.land-try > span { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.3em; min-height: 44px; }
+.land-try a { display: inline-flex; align-items: center; min-height: 44px; }
+.land-refused { background: var(--failed-light); color: var(--failed-text); }
+.land-try.land-paid :focus-visible { outline-color: var(--page); }
+
+/* Who it's for, and an open slot at the end of the calendar */
+.land-who { display: grid; grid-template-columns: 7fr 3fr; margin: 144px 0 -72px; border-top: 1px solid var(--line); }
+.land-who > div { display: grid; align-content: center; gap: 16px; padding: 56px 40px 56px var(--gutter); }
+.land-who h2 { max-width: 18em; font-size: clamp(1.75rem, 3.6vw, 3.25rem); letter-spacing: -0.02em; }
+.land-who p { font-size: 1.25rem; }
+.land-first { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 180px; margin: 24px var(--gutter) 24px 0; padding: 20px; border-radius: var(--radius-block); text-decoration: none; transition: transform 160ms var(--ease-out); }
+.land-first strong { font: 700 1.75rem/1.1 var(--display); }
+.land-first span { text-decoration: underline 1px; text-underline-offset: 0.2em; }
+.land-first:active { transform: scale(0.985); }
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.land-big, .land-first):hover :is(.land-coat-next, span:last-child) { text-decoration-thickness: 2px; }
+}
+
+/* Tablet: Monday to Friday */
+@media (max-width: 959px) {
+  .land { --rail: 60px; }
+  .land-week { grid-template-columns: var(--rail) repeat(5, minmax(0, 1fr)); }
+  .land-week :is(.land-day-6, .land-day-7) { display: none; }
+  .land-headline { padding-left: 20px; font-size: clamp(3rem, 8.1vw, 4.75rem); }
+  .land-start { padding-left: 20px; }
+  .land-caption { padding-left: calc(var(--rail) + 20px); }
+  .land-story { grid-template-columns: minmax(0, 1fr); }
+  .land-story-words { padding: 48px var(--gutter) 32px; }
+  .land-says p { max-width: 52ch; }
+  .land-friday { border-left: 0; border-top: 1px solid var(--line); }
+  .land-allow { grid-template-columns: minmax(0, 1fr); }
+  .land-who { grid-template-columns: 3fr 2fr; }
+}
+
+/* Phone: the words first, then Thursday to Saturday. The bar and the day run downwards. */
+@media (max-width: 639px) {
+  .land { --rail: 48px; --cell: 74px; }
+  .land-week { --off: 3; grid-template-columns: var(--rail) repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto 40px repeat(6, minmax(var(--cell), auto)); }
+  .land-week .land-day-6 { display: block; }
+  .land-week :is(.land-day-1, .land-day-2, .land-day-3), .land-hour:nth-child(-n + 2), .land-hour:nth-child(9) { display: none; }
+  .land-dayline { grid-row: 3 / -1; padding: 8px 10px; }
+  .land-headline, .land-start { grid-column: 1 / -1; margin: 0; padding-inline: var(--gutter); }
+  .land-headline { grid-row: 1; padding-block: 24px 14px; font-size: clamp(2.5rem, 13vw, 4.5rem); }
+  .land-start { grid-row: 2; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  .land-hour { padding: 4px 0 0 6px; font-size: 0.8125rem; }
+  .land-event { margin: 2px 3px; padding: 6px 7px; font-size: 0.875rem; line-height: 1.25; }
+  .land-event strong { font-size: 0.9375rem; }
+  .land-caption { padding-left: var(--gutter); }
+
+  .land-story { margin-top: 72px; }
+  .land-friday { --hour: 108px; grid-template-rows: 56px repeat(2, var(--hour)) 56px; padding-top: 16px; }
+  .land-friday-hour { padding-left: 6px; font-size: 0.8125rem; }
+  .land-now { transform: translateY(12px); }
+  [data-state='paid'] .land-now { transform: translateY(56px); }
+  .land-big { margin-left: 2px; }
+  .land-stamp { width: 80px; }
+
+  .land-line { padding-top: 80px; }
+  .land-line ol { grid-template-columns: minmax(0, 1fr); margin-top: 24px; }
+  .land-line li { display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 18px; }
+  .land-bar { grid-row: 1 / span 2; height: auto; align-items: flex-start; margin: 0; padding: 14px 10px; font-size: 1rem; }
+  .land-line li :is(h3, p) { margin-right: 0; }
+  .land-line li h3 { padding-top: 10px; }
+  .land-line li p { padding-bottom: 28px; }
+  .land-step-approve p { padding-bottom: 56px; }
+  .land-step-write .land-bar { border-radius: var(--radius-block) var(--radius-block) 0 0; }
+  .land-step-paid .land-bar { border-radius: 0 0 var(--radius-block) var(--radius-block); }
+
+  .land-allow { padding-top: 88px; }
+  .land-tries { grid-template-columns: 60px minmax(0, 1fr); }
+  .land-try-hour { padding: 6px 0 0; width: 100%; }
+  .land-try { margin-right: 0; padding-inline: 12px; }
+  .land-try strong { font-size: 1.125rem; }
+  .land-who { grid-template-columns: minmax(0, 1fr); margin-top: 88px; }
+  .land-who > div { padding: 40px var(--gutter) 16px; }
+  .land-first { min-height: 132px; margin: 8px var(--gutter) 32px; }
+}
+
+/* Reduced motion: everything is already in its place, and states change with no movement. */
+@media (prefers-reduced-motion: reduce) {
+  .land *, .land *::before, .land *::after { animation: none !important; transition: none !important; }
+  .land :is(.land-big, .land-first):active { transform: none; }
+}

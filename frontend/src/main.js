@@ -15,7 +15,7 @@ import { broken, header, notFound, notice } from './views/shell.js';
 import { week } from './views/week.js';
 
 const routes = [
-  { pattern: /^\/$/, view: landing, title: 'Usance: your calendar is your wallet' },
+  { pattern: /^\/$/, view: landing, title: 'Usance: payments you write in your calendar' },
   { pattern: /^\/demo\/(?<id>[\w-]+)$/, view: demo, title: 'Test payment, Usance' },
   { pattern: /^\/setup$/, view: setup, title: 'Setup, Usance' },
   { pattern: /^\/week$/, view: week, title: 'Your week, Usance' },
