@@ -76,7 +76,7 @@ export function createApp({ demo, payments, signIn }) {
   });
   app.use('/api', api);
 
-  app.use(express.static(PAGES, { maxAge: '1h' }));
+  app.use(express.static(PAGES, { maxAge: '1h', extensions: ['html'] }));
   app.get('/{*page}', (req, res) => res.sendFile('index.html', { root: PAGES })); // screens are drawn in the browser
   return app;
 }

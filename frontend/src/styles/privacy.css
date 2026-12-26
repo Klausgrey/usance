@@ -1,0 +1,8 @@
+/* The privacy page. It's plain HTML, so it can be read without scripts. */
+@import '@fontsource-variable/asap';
+@import './base.css';
+
+.privacy { max-width: 68ch; padding-top: 32px; }
+.privacy h2 { margin: 40px 0 8px; }
+.privacy p + p, .privacy p + ul { margin-top: 12px; }
+.privacy ul { display: grid; gap: 8px; padding-left: 1.2em; list-style: disc; }

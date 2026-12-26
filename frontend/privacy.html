@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="What Usance reads, keeps and shares, and how to have it deleted.">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180.png">
+    <link rel="stylesheet" href="/src/styles/privacy.css">
+    <title>Privacy policy, Usance</title>
+  </head>
+  <body>
+    <header id="header"><a class="brand" href="/"><img src="/logo.svg" width="123" height="26" alt="Usance"></a></header>
+    <main>
+      <article class="privacy">
+        <h1>Usance privacy policy</h1>
+        <p class="quiet">Last updated 26 December 2026</p>
+        <p>Usance lets you write payments in a Google calendar and approve them with your own Stellar wallet. It’s a hackathon project that runs on Stellar’s test network, where money has no value. This page says what it reads, what it keeps and who else sees it.</p>
+
+        <h2>What we get from Google</h2>
+        <p>When you sign in, Google tells us your email address and your Google account ID. We use them to know it’s you. We never see your Google password.</p>
+        <p>You also let Usance use calendars that Usance made itself. We make one, called “Payments”. We can’t open your other calendars.</p>
+
+        <h2>What we do in that calendar</h2>
+        <ul>
+          <li>We read its events, from 7 days ago to about five months ahead. This happens when you sign in, about once a minute while your calendar page is open, and again before a payment is approved or sent.</li>
+          <li>We add an event when you write a payment in Usance.</li>
+          <li>When a payment is made, we change the event’s title to “Paid” and add a public link to its description.</li>
+          <li>We delete an event when you press “Remove from calendar”.</li>
+        </ul>
+
+        <h2>What we keep</h2>
+        <ul>
+          <li>Your email address, Google account ID and time zone.</li>
+          <li>The key Google gives us to use the Payments calendar, and that calendar’s ID. The key is encrypted.</li>
+          <li>Your wallet’s public address, your weekly limit, and the names and wallet addresses of people you save.</li>
+          <li>Your payments: name, address, amount, time, whether it was paid, its calendar event ID and its Stellar transactions.</li>
+          <li>The title and time of recent and upcoming events in the Payments calendar that we couldn’t read as a payment, so the page can tell you why.</li>
+        </ul>
+        <p><strong>We never ask for, see or keep your wallet’s secret key.</strong> You sign in your own wallet app.</p>
+        <p>If you try the demo, we keep the name and amount you type. To limit how many demos one visitor can start, the server’s memory holds a scrambled form of your IP address. It isn’t saved in the database. The web server in front of Usance may also keep ordinary access logs, which include IP addresses.</p>
+
+        <h2>Cookies</h2>
+        <p>We use two, both only for signing in. One keeps you signed in for up to 30 days. The other lasts up to 10 minutes while you go to Google and back. We use no ads and no tracking.</p>
+
+        <h2>Where it is, and how it’s protected</h2>
+        <p>The data is in a database run by <a href="https://neon.com">Neon</a>, in the United States. Connections to the site, the database and Google are encrypted. The code that opens the encrypted Google key is on our own server, not in the database. In your browser, page scripts can’t read the sign in cookies.</p>
+
+        <h2>Who else sees it</h2>
+        <ul>
+          <li><strong>Everyone, for payments on Stellar.</strong> The wallet addresses, amount and times of a payment you approve are public and can’t be deleted. We don’t put names, email addresses or event titles there.</li>
+          <li><strong>The services that run Usance:</strong> Neon for the database, and the company that hosts our server.</li>
+          <li><strong>Stellar services and your wallet app,</strong> which get the transactions and your public address.</li>
+        </ul>
+        <p>We don’t sell your data, use it for ads, or use it to train AI models. The developer looks at your data only if you ask for help, if it’s needed for security, or if the law requires it.</p>
+
+        <h2>Google’s rules</h2>
+        <p>Usance’s use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+        <h2>Stopping, and deleting your data</h2>
+        <p>First cancel any approved payments in Usance, because an approval on Stellar stays there until you cancel it or its time runs out.</p>
+        <p>Then remove Usance from <a href="https://myaccount.google.com/connections">your Google Account’s connections</a>. After that we can’t use your calendar any more. The Payments calendar is yours and stays in Google Calendar until you delete it.</p>
+        <p>We keep the rest until you ask us to delete it. To ask, or for any question about this page, write to <a href="mailto:nickupaka27@outlook.com">nickupaka27@outlook.com</a>. Payments already on Stellar can’t be deleted.</p>
+
+        <h2>If this changes</h2>
+        <p>We’ll update this page and the date at the top.</p>
+      </article>
+    </main>
+    <footer class="footer"><p><a href="/">Back to Usance</a></p></footer>
+  </body>
+</html>

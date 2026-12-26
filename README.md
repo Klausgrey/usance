@@ -7,8 +7,9 @@ At the agreed time the money goes out, and the event changes to "Paid" with a pu
 
 ![The first page of Usance, with an example week where Pay Bola 20 USDC has been paid](docs/usance.png)
 
-There is no hosted copy yet. You can see a real testnet payment on your own computer in about five minutes,
-with no Google login and no wallet: follow [How to run](#how-to-run).
+**Try it: <https://usance.duckdns.org>**. Press **Try it with test money** to see a real testnet payment in about a minute,
+with no Google login and no wallet. The [steps are below](#see-a-real-payment). You can also
+[run it on your own computer](#how-to-run).
 
 ## Who it's for
 
@@ -41,7 +42,7 @@ and gets them free test money. You should see `Usance is ready on http://localho
 
 ### See a real payment
 
-1. Open <http://localhost:3000> and press **Try it with test money**. You get a full calendar of payments from our
+1. Open <https://usance.duckdns.org>, or <http://localhost:3000> if you run it yourself, and press **Try it with test money**. You get a full calendar of payments from our
    own test wallet: paid, approved, planned and not paid. Press any of them to see its links or what went wrong.
 2. In **New payment**, keep the name and amount or write your own (up to 0.5), and press **Add to calendar**.
 3. Press **Approve**. The server signs with its own demo wallet, and the payment is due 20 seconds later.
@@ -53,7 +54,7 @@ and gets them free test money. You should see `Usance is ready on http://localho
 
 On a first start the calendar fills up over the first minute or two, because each payment is really approved on Stellar.
 
-A local run pays in test XLM, because it's free without a sign up. With `DEMO_ASSET=USDC` it pays in test
+The hosted site pays in test USDC. A local run pays in test XLM, because it's free without a sign up. With `DEMO_ASSET=USDC` it pays in test
 USDC, but then you have to fill the demo wallet yourself at [Circle's faucet](https://faucet.circle.com).
 
 ### Use your own calendar (optional)

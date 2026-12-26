@@ -61,9 +61,10 @@ async function show({ moved = false } = {}) {
   }
 }
 
+// Links open without loading the page again, except the privacy page, which is a page of its own.
 document.addEventListener('click', (event) => {
   const link = event.target.closest('a[href^="/"]');
-  if (!link || link.target || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (!link || link.pathname === '/privacy' || link.target || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   navigate(link.getAttribute('href'));
 });
