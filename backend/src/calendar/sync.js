@@ -8,6 +8,7 @@ import { isSame, readEvent, toRejected } from './read.js';
 import { findUser, latestVersion, latestVersions, markChanged, removePlanned, rewrite, saveMarked, saveRejected, unmarkedPaid } from './store.js';
 
 const EVERY_MS = 60_000;
+const EVENT_MS = 30 * 60_000; // how long a new event looks in Google Calendar
 const PAY_WINDOW_MS = 2 * 60 * 60_000;
 const LOOK_BACK_MS = 7 * 24 * 60 * 60_000;
 const EXPLORER = 'https://stellar.expert/explorer/testnet/tx/';
@@ -122,6 +123,26 @@ export function createCalendarSync(google) {
       }
       await reading.get(user.id);
       return true;
+    },
+
+    /** Writes a new event and reads it back through the same checks as one typed in Google Calendar. */
+    async write(user, person, { title, dueAt }) {
+      await reading.get(user.id)?.catch(() => {});
+      const calendarId = user.calendar_id;
+      const event = {
+        summary: title,
+        start: { dateTime: dueAt.toISOString(), timeZone: user.time_zone },
+        end: { dateTime: new Date(dueAt.getTime() + EVENT_MS).toISOString(), timeZone: user.time_zone },
+      };
+      let made = calendarId && await google.addEvent(user, event);
+      if (!made) { // no calendar yet, or someone deleted it
+        user.calendar_id = await google.ensureCalendar(user);
+        made = await google.addEvent(user, event);
+      }
+      if (!made) throw new Problem('google_down', { status: 502 });
+      const reason = await reconcile(user, [person], made, await latestVersion(user.id, made.id));
+      if (reason) throw new Error(`Our own event was refused: ${reason.code}`);
+      return latestVersion(user.id, made.id);
     },
 
     /** Before approving: is this still what the event says? If not, update the payment and say so. */

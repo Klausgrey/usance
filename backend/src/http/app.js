@@ -52,7 +52,8 @@ export function createApp({ demo, payments, signIn }) {
   api.post('/people', requireUser, async (req, res) => { await addPerson(req.user.id, req.body ?? {}); await me(req, res); });
   api.delete('/people/:id', requireUser, async (req, res) => { await removePerson(req.user.id, req.params.id); await me(req, res); });
 
-  api.get('/week', requireUser, async (req, res) => res.json(await payments.week(req.user, req.query.start)));
+  api.get('/calendar', requireUser, async (req, res) => res.json(await payments.calendar(req.user, req.query)));
+  api.post('/payments', requireUser, async (req, res) => res.status(201).json(await payments.add(req.user, req.body ?? {})));
   api.post('/payments/:id/approve/prepare', requireUser, async (req, res) => res.json(await payments.prepareApprove(req.user, req.params.id)));
   api.post('/payments/:id/approve/submit', requireUser, async (req, res) => res.json(await payments.submitApprove(req.user, req.params.id, req.body?.signedXdr)));
   api.post('/payments/:id/cancel/prepare', requireUser, async (req, res) => res.json(await payments.prepareCancel(req.user, req.params.id)));

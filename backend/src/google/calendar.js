@@ -89,6 +89,7 @@ export function createGoogleCalendar(tokenBox) {
       return event?.status === 'cancelled' ? null : event;
     },
 
+    addEvent: (user, event) => request(user, 'POST', path('calendars', user.calendar_id, 'events'), event),
     changeEvent: (user, eventId, change) => request(user, 'PATCH', path('calendars', user.calendar_id, 'events', eventId), change),
   };
 }

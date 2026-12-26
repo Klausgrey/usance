@@ -1,6 +1,6 @@
-// A signed in user's payments: the week, and approving or cancelling with their own wallet.
+// A signed in user's payments: the calendar, writing a new one, and approving or cancelling with their own wallet.
 // We build a transaction, their wallet signs it in the browser, and we send it.
-import { fromUnits } from '../money.js';
+import { fromUnits, toUnits } from '../money.js';
 import { Problem } from '../problem.js';
 import { contractFor } from '../stellar/contracts.js';
 import { refusalFrom } from '../stellar/errors.js';
@@ -8,10 +8,12 @@ import { PASSPHRASE, Refused, accountExists } from '../stellar/network.js';
 import { Transaction, TransactionBuilder } from '../stellar/sdk.js';
 import { FURTHEST_DUE_MS, tokenBalance } from '../stellar/usance.js';
 import { rejectedBetween } from '../calendar/store.js';
+import { listPeople } from '../users/store.js';
 import { buildSigned, sendSigned } from './signed.js';
 import { findOwnPayment, paymentsBetween, setPayer, toPublic, usedInWeek } from './store.js';
 
-const DAY_MS = 24 * 60 * 60_000;
+const LONGEST_VIEW_MS = 43 * 24 * 60 * 60_000; // six weeks of a month, and an hour for a clock change
+const EVENT_AMOUNT = /^\d{1,9}(\.\d{1,7})?$/; // the same as a title in calendar/read.js
 const SIGN_SECONDS = 300; // time to read and sign in the wallet
 
 export function createWalletPayments({ reader, sync, onChange }) {
@@ -82,19 +84,19 @@ export function createWalletPayments({ reader, sync, onChange }) {
   }
 
   return {
-    async week(user, start) {
-      const from = new Date(start);
-      if (typeof start !== 'string' || Number.isNaN(from.getTime())) throw new Problem('bad_request');
+    async calendar(user, { from: start, to: end }) {
+      const [from, to] = [new Date(start), new Date(end)];
+      if (typeof start !== 'string' || typeof end !== 'string' || !(to > from) || to - from > LONGEST_VIEW_MS) throw new Problem('bad_request');
       try {
         if (await sync?.refresh(user)) onChange();
       } catch (error) {
         console.error('Calendar read:', error.message); // the page still shows what we know
       }
       const [rows, used, balance, rejected] = await Promise.all([
-        paymentsBetween(user.id, from, new Date(from.getTime() + 7 * DAY_MS)),
-        usedInWeek(user, new Date(from.getTime() + 3.5 * DAY_MS)),
+        paymentsBetween(user.id, from, to),
+        usedInWeek(user, new Date()),
         user.wallet ? balanceOf('USDC', user.wallet) : null,
-        rejectedBetween(user.id, from, new Date(from.getTime() + 7 * DAY_MS)),
+        rejectedBetween(user.id, from, to),
       ]);
       return {
         payments: rows.map(toPublic),
@@ -102,6 +104,22 @@ export function createWalletPayments({ reader, sync, onChange }) {
         balance: user.wallet ? fromUnits(balance ?? 0n) : null,
         limit: { weekly: user.weekly_limit && fromUnits(user.weekly_limit), used: fromUnits(used) },
       };
+    },
+
+    /** "New payment": an event in their own calendar. They still approve it with their wallet. */
+    async add(user, { personId, amount, dueAt: at }) {
+      const person = (await listPeople(user.id)).find((p) => p.id === personId);
+      if (!person) throw new Problem('not_found', { status: 404 });
+      const units = typeof amount === 'string' && EVENT_AMOUNT.test(amount) ? toUnits(amount) : 0n;
+      if (units <= 0n) throw new Problem('bad_amount');
+      const dueAt = new Date(at);
+      dueAt.setMilliseconds(0); // neither Google nor the contract keeps them
+      if (typeof at !== 'string' || Number.isNaN(dueAt.getTime())) throw new Problem('bad_request');
+      if (dueAt <= Date.now()) throw new Problem('past');
+      if (dueAt > Date.now() + FURTHEST_DUE_MS) throw new Problem('too_far');
+      const row = await sync.write(user, person, { title: `Pay ${person.name} ${fromUnits(units)} USDC`, dueAt });
+      onChange();
+      return toPublic(row);
     },
 
     async prepareApprove(user, id) {

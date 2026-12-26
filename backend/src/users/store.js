@@ -27,7 +27,7 @@ export async function describe(userId) {
   };
 }
 
-export const listPeople = async (userId) => (await pool.query('SELECT name, address FROM people WHERE user_id = $1', [userId])).rows;
+export const listPeople = async (userId) => (await pool.query('SELECT id, name, address FROM people WHERE user_id = $1', [userId])).rows;
 
 export async function hasGoogleToken(googleId) {
   const { rows } = await pool.query('SELECT 1 FROM users WHERE google_id = $1 AND google_token IS NOT NULL', [googleId]);

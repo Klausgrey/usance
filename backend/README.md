@@ -16,7 +16,7 @@ and funds them with free test XLM from Friendbot.
 
 - `src/payments/store.js`: all payment SQL. Every change names the status it expects
 - `src/payments/signed.js`: builds and sends what the payer signs, to approve or cancel
-- `src/payments/wallet.js`: a signed in user's week, checks, approving and cancelling
+- `src/payments/wallet.js`: a signed in user's calendar, new payments, checks, approving and cancelling
 - `src/users/`: sessions, wallet address, weekly limit and saved people
 - `src/google/`: sign in, encrypted refresh tokens, and the Google Calendar requests
 - `src/calendar/`: reads an event's title, and keeps payments in step with the calendar
