@@ -27,6 +27,8 @@ const port = number('PORT', 3000);
 
 export const config = {
   port,
+  /** Which network address to listen on. Empty means all of them. */
+  host: env.HOST || undefined,
   /** Where people open the app. Cookies are https only when this is https. */
   publicUrl: (env.PUBLIC_URL || `http://localhost:${port}`).replace(/\/$/, ''),
   databaseUrl: env.DATABASE_URL,

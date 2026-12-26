@@ -25,8 +25,8 @@ const loop = startLoop(keys.fee, sync);
 const demo = createDemo(keys, { onChange: loop.wake });
 const payments = createWalletPayments({ reader: keys.fee.publicKey(), sync, onChange: loop.wake });
 await demo.checkMoney();
-const web = createApp({ demo, payments, signIn }).listen(config.port, () => {
-  console.log(`Usance is ready on http://localhost:${config.port}`);
+const web = createApp({ demo, payments, signIn }).listen(config.port, config.host, () => {
+  console.log(`Usance is ready on ${config.publicUrl}`);
 });
 
 function createSignIn() {
