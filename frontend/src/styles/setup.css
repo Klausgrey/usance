@@ -1,59 +1,66 @@
-/* Setup: one short form. Finished steps fold to a line, the step you are on is the large one. */
-.page-setup { max-width: 66rem; }
-.setup-steps { margin-top: 8px; }
-.step { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 8px 48px; align-items: baseline; padding: 8px 0; }
-.step h2 { font-size: var(--base); line-height: 1.5; }
-.step[data-state='open'] { padding: 24px 0 32px; }
-.step[data-state='open'] h2 { font-size: var(--title); line-height: 1.15; }
-.step[data-state='open'] .step-body { display: grid; gap: 24px; justify-items: start; }
-.step .problem:not(:empty) { margin-top: 8px; }
+/* Setup: one short list. One step is open at a time, so there is one main button. */
+.page-setup { max-width: 53rem; margin: 0 auto; }
+.setup-steps { display: grid; gap: 12px; }
+.step { border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--line); }
+.step[data-state='open'] { box-shadow: var(--float); }
+.step-head { display: grid; grid-template-columns: 24px auto minmax(0, 1fr) 18px; align-items: center; gap: 0 12px; width: 100%; min-height: 64px; padding: 12px 24px; border: 0; border-radius: var(--radius); background: none; text-align: left; font-weight: 500; line-height: 1.4; }
+.step-head:not([aria-disabled='true']):hover .step-mark { border-color: var(--ink); }
+.step-head:focus-visible { outline-offset: -3px; }
+.step-mark { display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--edge); border-radius: 50%; }
+[data-state='done'] .step-mark, .step-mark:has(.tick) { border-color: var(--ink); background: var(--ink); color: var(--page); }
+.step-title { font-size: var(--large); }
+.step-saved { overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; font-size: var(--small); font-weight: 400; color: var(--muted); }
+.chevron { color: var(--muted); transition: transform 200ms var(--ease-out); }
+[aria-expanded='true'] .chevron { transform: rotate(180deg); }
+.step-head[aria-disabled='true'] { color: var(--muted); cursor: default; }
+.step-head[aria-disabled='true'] :is(.chevron, .step-saved) { visibility: hidden; }
+.step-panel { overflow: clip; }
+.step-body { display: grid; gap: 16px; justify-items: start; padding: 4px 24px 24px 60px; }
+.step-panel .problem:not(:empty) { margin: -8px 0 24px 60px; padding-right: 24px; }
+.field .problem:not(:empty) { margin: 0; padding: 0; }
+.problem.quiet { color: var(--muted); }
 
-.step-line { display: flex; align-items: baseline; justify-content: space-between; gap: 0 24px; }
-.step-line .text-button { flex: none; }
-.step-saved { flex: 1; display: flex; gap: 12px; min-width: 0; max-width: none; overflow-wrap: anywhere; }
-.step-saved span { align-self: baseline; }
-.step-saved .tick { width: 18px; height: 18px; margin-top: 0.25em; color: var(--paid); }
-.step-saved .address { line-height: 1.7; }
-.step[data-state='waiting'] .quiet { min-height: 44px; display: flex; align-items: center; }
-
-.page-setup form { display: grid; gap: 24px; justify-items: start; width: 100%; max-width: 38rem; }
+.page-setup form { display: grid; gap: 20px; justify-items: start; align-content: start; width: 100%; }
 .field { display: grid; gap: 8px; width: 100%; }
 .field label { font-weight: 500; }
-.field input { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: var(--radius-block); background: var(--page); color: var(--ink); font: inherit; }
+.field input { width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--edge); border-radius: var(--radius-field); background: var(--page); color: var(--ink); font: inherit; }
 .field input:hover { border-color: var(--ink); }
 .field input:focus-visible { outline-offset: 0; border-color: var(--ink); }
 .field input.short { max-width: 12rem; }
 .field input[aria-invalid='true'] { border-color: var(--failed); background: var(--failed-light); }
 #address { font-variant-numeric: tabular-nums slashed-zero; }
-.form-end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.form-end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
-/* The name being typed, shown as the calendar event it will become. Yellow means written. */
-.event { display: grid; gap: 8px; margin-top: 12px; }
-.event > :first-child { font-size: var(--small); color: var(--muted); }
-.event-title { justify-self: start; max-width: 100%; padding: 8px 12px; border-radius: var(--radius-block); background: var(--planned); font: 600 var(--large)/1.3 var(--font); overflow-wrap: anywhere; }
-.event-blank { font-weight: 400; text-decoration: underline dashed 1px; text-underline-offset: 0.25em; }
+/* The name being typed, as the event it will become. The hours around it make it read as a calendar. */
+.preview { display: grid; gap: 8px; align-content: start; width: 100%; }
+.slice { width: 100%; }
+.slice-day { padding: 0 0 12px 56px; font-size: var(--small); color: var(--muted); }
+.slice-day strong { font-weight: 500; color: var(--ink); }
+.slice-hours { position: relative; display: grid; grid-auto-rows: 44px; border-left: 1px solid var(--line); margin-left: 48px; }
+.slice-hours > span { border-top: 1px solid var(--line); font-size: 0.8125rem; line-height: 0; color: var(--muted); text-indent: -48px; white-space: nowrap; }
+.slice-hours > span:last-of-type { height: 12px; }
+.slice-slot { position: absolute; inset: 45px 8px auto 4px; display: grid; height: 86px; border-radius: var(--radius-block); overflow: hidden; }
+.slice-event { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; padding: 6px 8px; background: var(--planned); font-size: var(--small); line-height: 1.3; overflow-wrap: anywhere; }
+.event-blank { font-weight: 400; }
+.slice-approved, .slice-paid { color: var(--page); clip-path: inset(0 100% 0 0); }
+.slice-approved { background: var(--approved); }
+.slice-paid { background: var(--paid); }
 
 .people-saved { width: 100%; }
 .people-saved:empty { display: none; }
-.people-saved h3 { margin-top: 12px; font-size: var(--base); }
-.people { margin: 4px 0 16px; }
-.people li { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) auto; align-items: baseline; gap: 0 16px; padding: 4px 0; }
+.people-saved h3 { font-size: var(--base); }
+.people li { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) auto; align-items: baseline; gap: 0 16px; }
 .people strong { overflow-wrap: anywhere; }
 
-.setup-end { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 24px 48px; align-items: start; margin-top: 48px; }
+.setup-end { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 24px 48px; align-items: start; margin-top: 48px; padding-left: 24px; }
 .setup-end[hidden] { display: none; }
 .setup-end h2 { font-size: var(--title); margin-bottom: 12px; }
 .setup-end .form-end { margin-top: 24px; }
-.ready-block { display: grid; border-radius: var(--radius-block); overflow: hidden; }
-.ready-block p { grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; min-height: 124px; padding: 12px 12px; background: var(--planned); overflow-wrap: anywhere; }
-.ready-block strong { font: 600 var(--large)/1.2 var(--font); }
-.ready-block .ready-approved, .ready-block .ready-paid { color: var(--page); clip-path: inset(0 100% 0 0); }
-.ready-block .ready-approved { background: var(--approved); }
-.ready-block .ready-paid { background: var(--paid); }
 @media (prefers-reduced-motion: no-preference) {
-  .setup-celebrate .ready-approved { animation: ready-pass 1.5s 0.3s both; }
-  .setup-celebrate .ready-paid { animation: ready-pass 1.5s 0.95s both; }
+  .setup-celebrate .slice-approved { animation: ready-pass 1.5s 0.3s both; }
+  .setup-celebrate .slice-paid { animation: ready-pass 1.5s 0.95s both; }
 }
+@media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
 @keyframes ready-pass {
   0% { clip-path: inset(0 100% 0 0); animation-timing-function: var(--ease-in-out); }
   33%, 62% { clip-path: inset(0); animation-timing-function: var(--ease-in-out); }
@@ -64,19 +71,22 @@
 .page-lost { display: grid; gap: 12px; justify-items: start; max-width: 40rem; margin: clamp(48px, 12vh, 128px) 0; }
 .page-lost .form-end { margin-top: 12px; }
 
-@media (max-width: 859px) {
-  .step { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 12px 0; }
-  .step[data-state='open'] { gap: 12px; }
-  .setup-end { grid-template-columns: minmax(0, 1fr); }
-  .ready-block { max-width: 20rem; }
+@media (min-width: 760px) {
+  #person { grid-template-columns: minmax(0, 1fr) 15rem; gap: 20px 40px; }
+  #person > :not(.preview) { grid-column: 1; }
+  #person .preview { grid-column: 2; grid-row: 1 / span 3; }
 }
-@media (max-width: 599px) {
-  .page-setup form > .button, .setup-end .button { width: 100%; }
-  .people li { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 759px) {
+  .setup-end { grid-template-columns: minmax(0, 1fr); padding: 0; }
+  .step-head { padding-inline: 16px; }
+  .step-body { padding: 4px 16px 20px; }
+  .step-panel > .problem:not(:empty) { margin: -8px 16px 20px; padding: 0; }
+  .preview { grid-row: 3; }
+  .page-setup form > .button, .step-body > .button, .setup-end .button { width: 100%; }
+  .people li { grid-template-columns: minmax(0, 1fr) auto; padding: 4px 0; }
   .people .address { grid-row: 2; grid-column: 1 / -1; }
-  .people li { padding: 8px 0; }
 }
 
-/* When everything needed is saved, only the way to the week is blue. */
+/* When everything needed is saved, only the way to the week is a dark button. */
 .page-setup:has(.setup-end:not([hidden])) form:not(:has(input:not(:placeholder-shown))) .button { background: var(--page); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); }
 .page-setup:has(.setup-end:not([hidden])) form:not(:has(input:not(:placeholder-shown))) .button:hover { box-shadow: inset 0 0 0 1px var(--ink); }

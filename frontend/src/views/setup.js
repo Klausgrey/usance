@@ -1,10 +1,11 @@
 import { api } from '../api/index.js';
 import { problemText } from '../lib/copy.js';
+import { addDays, dayNumber, hourLabel, shortWeekday } from '../lib/dates.js';
 import { announce, onActions, whileBusy } from '../lib/dom.js';
 import { html, paint } from '../lib/html.js';
 import { calendarUrl, isAddress } from '../lib/links.js';
 import { isAmount, showAmount } from '../lib/money.js';
-import { tick } from './icons.js';
+import { down, tick } from './icons.js';
 
 const STEPS = [['google', 'Your calendar'], ['wallet', 'Your wallet'], ['people', 'People you pay'], ['limit', 'Weekly limit']];
 
@@ -22,11 +23,6 @@ const FIELD_OF = { duplicate_name: 'name', bad_name: 'name', bad_address: 'addre
 const googleButton = html`<button type="button" class="google" data-action="google" data-key="google">
   <img src="/google-sign-in.svg" width="198" height="44" alt="Sign in with Google"></button>`;
 
-/** A finished step: one line that says what was saved, and a way to change it. */
-const folded = (text, button) => html`<div class="step-line"><p class="step-saved">${tick}<span class="sr-only">Done.</span><span>${text}</span></p>${button}</div>`;
-
-const change = (id, what) => html`<button type="button" class="text-button" data-action="unfold" data-id="${id}" data-key="unfold-${id}" aria-label="Change ${what}">Change</button>`;
-
 function names(people) {
   const shown = people.slice(0, 3).map((p) => p.name);
   const more = people.length - shown.length;
@@ -34,87 +30,97 @@ function names(people) {
   return shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : shown[0];
 }
 
+/** What a finished step saved, in a few words beside its title. */
 const saved = {
-  google: (me) => folded(me.email, html`<button type="button" class="text-button" data-action="sign-out" data-key="sign-out">Sign out</button>`),
-  wallet: (me) => folded(html`<span class="address">${me.wallet}</span>`, html`<button type="button" class="text-button" data-action="wallet" data-key="wallet" aria-label="Change the wallet">Change</button>`),
-  people: (me) => folded(names(me.people), change('people', 'the people you pay')),
-  limit: (me) => folded(`${showAmount(me.weeklyLimit)} USDC a week`, change('limit', 'the weekly limit')),
+  google: (me) => me.email,
+  wallet: (me) => `${me.wallet.slice(0, 4)}…${me.wallet.slice(-4)}`,
+  people: (me) => names(me.people),
+  limit: (me) => `${showAmount(me.weeklyLimit)} USDC`,
 };
 
-/** Steps that could be done now, but aren't the next one. */
-const skipped = {
-  wallet: ['wallet', 'Connect it now'],
-  people: ['unfold', 'Add people now'],
-  limit: ['unfold', 'Set it now'],
-};
-const waiting = (id) => html`<button type="button" class="text-button" data-action="${skipped[id][0]}" data-id="${id}" data-key="unfold-${id}">${skipped[id][1]}</button>`;
+/** The title of a step. Pressing it opens the step and closes the others, so there is one thing to do at a time. */
+const head = (id, title, me) => html`<span class="step-mark">${isDone[id](me) && html`${tick}<span class="sr-only">Done.</span>`}</span>
+  <span class="step-title">${title}</span>
+  <span class="step-saved">${isDone[id](me) ? saved[id](me) : id === 'limit' ? 'Optional' : ''}</span>${down}`;
+
+/** An afternoon in the calendar with one payment in it, so a title looks like an event and not like a button. */
+function afternoon(blocks) {
+  const friday = addDays(new Date(), (5 - new Date().getDay() + 7) % 7);
+  return html`<div class="slice"><p class="slice-day"><span>${shortWeekday(friday)}</span> <strong>${dayNumber(friday)}</strong></p>
+    <div class="slice-hours">${[13, 14, 15, 16].map((hour) => html`<span aria-hidden="true">${hourLabel(hour)}</span>`)}<div class="slice-slot">${blocks}</div></div></div>`;
+}
 
 const form = {
   google(me, config) {
+    if (me?.google === 'ok') return html`<p>Signed in as <strong>${me.email}</strong>. We only read the calendar called “Payments”.</p>
+      <button type="button" class="button button-plain" data-action="sign-out" data-key="sign-out">Sign out</button>`;
     if (!config.google) return html`<p>Google sign in isn’t set up on this copy of Usance. You can still <a href="/">try it with test money</a>.</p>`;
     return html`<p>${me
       ? 'Google stopped sharing your calendar with Usance. Sign in again to reconnect it.'
       : 'We make a calendar called “Payments” and only read that one. Your other calendars stay private.'}</p>${googleButton}`;
   },
-  wallet: () => html`<p>You approve payments with your own Stellar wallet, such as Varial. Your key never leaves it. Set the wallet to testnet.</p>
-    <button type="button" class="button" data-action="wallet" data-key="wallet">Connect a wallet</button>`,
+  wallet: (me) => (me?.wallet
+    ? html`<p>Payments come out of this wallet, and only after you approve them in it.</p><p class="address">${me.wallet}</p>
+      <button type="button" class="button button-plain" data-action="wallet" data-key="wallet">Use a different wallet</button>`
+    : html`<p>You approve payments with your own Stellar wallet, such as Varial. Your key never leaves it. Set the wallet to testnet.</p>
+      <button type="button" class="button" data-action="wallet" data-key="wallet">Connect a wallet</button>`),
   // The list has its own slot, so removing someone never touches a half typed form.
   people: () => html`<p>Save each person’s name and address once. Your calendar then only needs the name.</p>
     <form id="person" novalidate>
       <div class="field"><label for="name">Name</label>
         <input id="name" name="name" autocomplete="off" maxlength="40" aria-describedby="name-problem event-title" placeholder=" ">
-        <p class="problem" id="name-problem"></p>
-        <div class="event"><p>What you’ll write in your calendar</p>
-          <p class="event-title" id="event-title">Pay <span class="event-name"></span> 20 USDC</p></div></div>
+        <p class="problem" id="name-problem"></p></div>
       <div class="field"><label for="address">Stellar address</label>
         <input id="address" name="address" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="56" aria-describedby="address-help address-problem" placeholder=" ">
         <p class="quiet" id="address-help">Starts with G and has 56 characters. Ask them to send it to you.</p>
         <p class="problem" id="address-problem"></p></div>
       <button class="button">Save this person</button>
+      <div class="preview"><p class="quiet">How it looks in your calendar</p>
+        ${afternoon(html`<p class="slice-event"><strong id="event-title">Pay <span class="event-name"></span> 20 USDC</strong><span>${hourLabel(14)}</span></p>`)}</div>
     </form>
     <div class="people-saved"></div>`,
-  limit: (me) => html`<p>We won’t accept approvals that go over this in one week. It catches typing mistakes like 200 instead of 20.${!me.weeklyLimit && ' You can leave it for later.'}</p>
+  limit: (me) => html`<p>We won’t accept approvals that go over this in one week. It catches typing mistakes like 200 instead of 20.</p>
     <form id="limit" novalidate>
       <div class="field"><label for="amount">Weekly limit in USDC</label>
         <input id="amount" name="amount" inputmode="decimal" autocomplete="off" class="short" aria-describedby="amount-problem" placeholder=" ">
         <p class="problem" id="amount-problem"></p></div>
-      <div class="form-end"><button class="button">${me.weeklyLimit ? 'Change the limit' : 'Save the limit'}</button>
-        ${me.weeklyLimit && html`<button type="button" class="text-button" data-action="fold" data-id="limit">Keep ${showAmount(me.weeklyLimit)} USDC</button>`}</div>
+      <div class="form-end"><button class="button">${me?.weeklyLimit ? 'Change the limit' : 'Save the limit'}</button>
+</div>
     </form>`,
 };
 
 const peopleSaved = (people) => people.length > 0 && html`
   <h3>${people.length === 1 ? '1 person saved' : `${people.length} people saved`}</h3>
   <ul class="people">${people.map((p) => html`<li><strong>${p.name}</strong><span class="address">${p.address}</span>
-    <button type="button" class="text-button" data-action="remove" data-id="${p.id}" data-key="remove-${p.id}" aria-label="Remove ${p.name}">Remove</button></li>`)}</ul>
-  <button type="button" class="text-button" data-action="fold" data-id="people" data-key="fold-people">That’s everyone</button>`;
+    <button type="button" class="text-button" data-action="remove" data-id="${p.id}" data-key="remove-${p.id}" aria-label="Remove ${p.name}">Remove</button></li>`)}</ul>`;
 
-/** The end of setup. Blue and green pass over the yellow block once, the way a payment changes colour. */
-const readyBlock = (title) => html`<div class="ready-block">
-  <p><strong>${title}</strong><span>Write this</span></p>
-  <p class="ready-approved" aria-hidden="true"><strong>${title}</strong><span>Approved</span></p>
-  <p class="ready-paid" aria-hidden="true"><strong>${title}</strong><span>Paid</span></p></div>`;
+/** The end of setup. Blue and green pass over the yellow event once, the way a payment changes colour. */
+const readyEvent = (title) => afternoon(html`<p class="slice-event"><strong>${title}</strong><span>${hourLabel(14)}</span></p>
+  <p class="slice-event slice-approved" aria-hidden="true"><strong>${title}</strong><span>Approved</span></p>
+  <p class="slice-event slice-paid" aria-hidden="true"><strong>${title}</strong><span>Paid</span></p>`);
 
-const ready = (name) => html`${readyBlock(`Pay ${name} 20 USDC`)}
-  <div><h2>You’re ready</h2>
+const ready = (name) => html`<div><h2>You’re ready</h2>
     <p>Add “Pay ${name} 20 USDC” to your Payments calendar, at the time you want it paid. It shows up in your week, and you approve it there.</p>
     <p class="form-end"><a class="button" href="/week" data-key="to-week">Go to your week</a>
-      <a class="button button-plain" href="${calendarUrl}" target="_blank" rel="noopener" data-key="to-google">Open Google Calendar</a></p></div>`;
+      <a class="button button-plain" href="${calendarUrl}" target="_blank" rel="noopener" data-key="to-google">Open Google Calendar</a></p></div>
+  ${readyEvent(`Pay ${name} 20 USDC`)}`;
 
 /** Everything needed before the first payment, on one page. */
 export function setup(root, { config, me: signedIn, signal, updateMe, query }) {
   let me = signedIn;
   let wasReady = null;
-  const open = new Set(); // steps with their form showing. They stay open until saved or closed, so typing is never lost
+  let openId; // the one step that is open. The others keep what was typed in them, out of sight
 
   paint(root, html`<div class="page-setup"><div class="page-top"><h1>Setup</h1><p>Do this once. After that, you only need your calendar.</p></div>
     <div class="setup-steps">
-      ${STEPS.map(([id, title]) => html`<section class="step" data-of="${id}" aria-labelledby="${id}-title"><h2 id="${id}-title">${title}</h2>
-          <div><div class="step-body" data-step="${id}"></div><p class="problem" data-problem="${id}" role="alert"></p></div></section>`)}
+      ${STEPS.map(([id]) => html`<section class="step" data-of="${id}">
+        <h2><button type="button" class="step-head" id="head-${id}" data-action="toggle" data-id="${id}" aria-controls="panel-${id}"></button></h2>
+        <div class="step-panel" id="panel-${id}" role="region" aria-labelledby="head-${id}" hidden><div class="step-body" data-step="${id}"></div><p class="problem" data-problem="${id}" role="alert"></p></div></section>`)}
     </div>
     <section class="setup-end" aria-label="Ready"></section></div>`);
 
   const step = (id) => root.querySelector(`[data-step="${id}"]`);
+  const headOf = (id) => root.querySelector(`#head-${id}`);
   const problemOf = (id) => root.querySelector(`[data-problem="${id}"]`);
   const end = root.querySelector('.setup-end');
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -136,22 +142,23 @@ export function setup(root, { config, me: signedIn, signal, updateMe, query }) {
   signal.addEventListener('abort', () => seen.disconnect());
 
   const draw = () => {
-    const next = STEPS.map(([id]) => id).find((id) => !isDone[id](me));
-    if (!me) open.clear();
-    if (next) open.add(next);
-    for (const [id] of STEPS) {
-      const section = step(id).closest('.step');
-      const state = open.has(id) ? 'open' : isDone[id](me) ? 'done' : 'waiting';
-      const before = section.dataset.state;
-      section.dataset.state = state;
-      if (state === 'open') paint(step(id), form[id](me, config));
-      else if (state === 'done') paint(step(id), saved[id](me));
-      else paint(step(id), me ? waiting(id) : html`<p class="quiet">Needs Google first.</p>`);
-      if (before && before !== state && !calm.matches) {
-        step(id).animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    for (const [id, title] of STEPS) {
+      const button = headOf(id);
+      const body = button.closest('.step').querySelector('.step-panel');
+      const isOpen = id === openId;
+      const isLocked = !me && id !== 'google';
+      button.closest('.step').dataset.state = isOpen ? 'open' : isDone[id](me) ? 'done' : 'waiting';
+      paint(button, head(id, title, me));
+      button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      button.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
+      paint(step(id), isLocked ? '' : form[id](me, config));
+      const opens = isOpen && body.hidden;
+      body.hidden = !isOpen;
+      if (opens && wasReady !== null && !calm.matches) {
+        body.animate([{ height: 0, opacity: 0 }, { height: `${body.offsetHeight}px`, opacity: 1 }], { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
       }
     }
-    if (open.has('people')) {
+    if (me) {
       paint(root.querySelector('.people-saved'), peopleSaved(me.people));
       showName();
     }
@@ -170,17 +177,24 @@ export function setup(root, { config, me: signedIn, signal, updateMe, query }) {
     wasReady = isReady;
   };
 
+  const nextStep = () => STEPS.slice(0, 3).map(([id]) => id).find((id) => !isDone[id](me)) ?? null;
+  const showProblem = (id, error) => {
+    problemOf(id).textContent = error ? problemText(error) : '';
+    problemOf(id).classList.toggle('quiet', error?.code === 'connect_closed'); // closing the wallet is a choice, not a fault
+  };
+
   /** Runs one save, keeps what was typed if it fails, and puts the problem beside it. */
   const save = async (button, label, id, work) => {
-    problemOf(id).textContent = '';
+    showProblem(id);
     try {
       const next = await whileBusy(button, label, work);
       if (signal.aborted) return false;
       me = next;
       updateMe(me);
       // People stay open, because most people have more than one to add.
-      if (id !== 'people') open.delete(id);
+      if (id !== 'people') openId = nextStep();
       draw();
+      if (id !== 'people') headOf(openId ?? id).focus();
       return true;
     } catch (error) {
       if (signal.aborted) return false;
@@ -188,7 +202,7 @@ export function setup(root, { config, me: signedIn, signal, updateMe, query }) {
       if (input) {
         check(input, problemText(error));
         input.focus();
-      } else problemOf(id).textContent = problemText(error);
+      } else showProblem(id, error);
       return false;
     }
   };
@@ -210,33 +224,21 @@ export function setup(root, { config, me: signedIn, signal, updateMe, query }) {
   };
   const isValid = (input) => check(input, checks[input.name](input.value.trim()));
 
+  openId = nextStep();
   draw();
   if (query.has('problem')) { // Google sign in sends people back here, with a code if it went wrong
-    problemOf('google').textContent = problemText({ code: query.get('problem') });
+    openId = 'google';
+    draw();
+    showProblem('google', { code: query.get('problem') });
     window.history.replaceState(null, '', '/setup');
   }
   onActions(root, signal, {
     google: () => api.signIn(),
-    'sign-out': async (button) => {
-      if (await save(button, 'Signing out…', 'google', () => api.signOut().then(() => null))) root.querySelector('.google')?.focus();
-    },
+    'sign-out': (button) => save(button, 'Signing out…', 'google', () => api.signOut().then(() => null)),
     wallet: (button) => save(button, 'Check your wallet…', 'wallet', () => api.connectWallet()),
-    unfold: (button) => {
-      const { id } = button.dataset;
-      open.add(id);
+    toggle: (button) => {
+      openId = openId === button.dataset.id ? null : button.dataset.id;
       draw();
-      step(id).querySelector('input').focus();
-    },
-    fold: (button) => {
-      const { id } = button.dataset;
-      problemOf(id).textContent = '';
-      if (id === 'people' && [...root.querySelectorAll('#person input')].some((input) => input.value.trim())) {
-        problemOf(id).textContent = 'You haven’t saved the person you’re typing. Save them, or clear the boxes.';
-        return;
-      }
-      open.delete(id);
-      draw();
-      step(id).querySelector('button').focus();
     },
     remove: async (button) => {
       if (await save(button, 'Removing…', 'people', () => api.removePerson(button.dataset.id))) root.querySelector('#name').focus();
@@ -264,8 +266,6 @@ export function setup(root, { config, me: signedIn, signal, updateMe, query }) {
       showName();
       announce(`${values.name} is saved.`);
       root.querySelector('#name').focus();
-    } else if (await save(button, 'Saving…', 'limit', () => api.saveLimit(values.amount))) {
-      step('limit').querySelector('button').focus();
-    }
+    } else await save(button, 'Saving…', 'limit', () => api.saveLimit(values.amount));
   }, { signal });
 }

@@ -41,7 +41,9 @@ export async function connect() {
     const { address } = await kit.authModal();
     return address;
   } catch (error) {
-    throw toProblem(error);
+    // Connecting signs and sends nothing, so it has its own words.
+    const problem = toProblem(error);
+    throw new Problem({ wallet_declined: 'connect_closed', wallet_failed: 'connect_failed' }[problem.code] ?? problem.code);
   }
 }
 

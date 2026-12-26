@@ -1,13 +1,13 @@
 /* The week, the open payment, and the demo that puts the two side by side. */
-.window { margin-inline: calc(-1 * var(--gutter)); }
+.window { --gutter: 20px; border: 1px solid var(--line); border-radius: var(--radius); }
 
-/* The colour of a payment, on its block and on top of its panel */
-.look-planned { background: var(--planned); color: var(--ink); }
-.look-approved { background: var(--approved); color: var(--page); }
-.look-paid { background: var(--paid); color: var(--page); }
-.look-failed { background: var(--failed); color: var(--page); }
-.look-cancelled { background: var(--cancelled); color: var(--cancelled-text); }
-.look-cancelled :is(.block-amount, .panel-amount) { text-decoration: line-through; }
+/* The colour of a payment, on its block and behind the icon in its panel */
+.look-planned { --look: var(--planned); --on-look: var(--ink); }
+.look-approved { --look: var(--approved); --on-look: var(--page); }
+.look-paid { --look: var(--paid); --on-look: var(--page); }
+.look-failed { --look: var(--failed); --on-look: var(--page); }
+.look-cancelled { --look: var(--cancelled); --on-look: var(--cancelled-text); }
+.look-cancelled .block-amount, .look-cancelled + h2 .panel-amount { text-decoration: line-through; }
 
 /* Toolbar */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; min-height: 68px; padding: 12px var(--gutter); }
@@ -50,13 +50,13 @@
 .now { position: absolute; top: var(--top); left: 0; right: 0; height: 2px; margin-top: -1px; background: var(--ink); }
 .now::before { content: ''; position: absolute; left: -6px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: inherit; }
 .day-empty, .day-picker { display: none; }
-.zone { max-width: none; padding: 12px var(--gutter) 0; font-size: var(--small); color: var(--muted); }
+.zone { max-width: none; padding: 12px var(--gutter) 16px; font-size: var(--small); color: var(--muted); }
 
 /* One payment */
 .block {
   position: relative; display: flex; flex-direction: column; align-items: flex-start;
   width: 100%; height: 100%; padding: 8px 8px; overflow: hidden; text-align: left;
-  border: 0; border-radius: var(--radius-block);
+  border: 0; border-radius: var(--radius-block); background: var(--look); color: var(--on-look);
   font-size: var(--small); line-height: 1.2; font-variant-numeric: tabular-nums;
 }
 .block-title { display: flex; flex-wrap: wrap; gap: 0 0.28em; max-width: 100%; font: 600 var(--base)/1.15 var(--font); }
@@ -84,43 +84,35 @@
   .block-status .tick, .look-paid .block-status .tick { display: inline; width: 18px; height: 18px; }
 }
 
-/* The open payment. Its top is the block, larger. */
+/* The open payment. One line of state in its colour, then plain rows, like a receipt. */
 .workspace { position: relative; }
-.panel { display: grid; gap: 16px; align-content: start; padding: 0 24px 24px; background: var(--page); }
+.panel { display: grid; gap: 16px; align-content: start; padding: 24px; border-radius: var(--radius); background: var(--page); }
 .panel[hidden] { display: none; }
-.panel-top { position: relative; display: grid; gap: 4px; margin: 0 -24px 4px; padding: 24px 24px 16px; border-radius: var(--radius) var(--radius) 0 0; }
-.panel-top h2 { padding-right: 32px; font-size: var(--title); overflow-wrap: anywhere; }
+.panel h2 { font-size: var(--title); line-height: 1.15; overflow-wrap: anywhere; }
 .panel-amount { white-space: nowrap; }
-.panel-status { font-size: var(--base); }
-.panel-status .tick { margin-right: 8px; vertical-align: -2px; }
-.panel-close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; }
-.panel-close:hover { background: rgb(0 0 0 / 0.14); }
-.panel-close:focus-visible { outline-color: currentColor; outline-offset: -3px; }
-.panel dl { display: grid; gap: 12px; }
-.panel dl div { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); align-items: baseline; }
+.panel-status { display: flex; align-items: center; gap: 10px; padding-right: 40px; margin-bottom: -4px; }
+.panel-status .tick { width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: var(--look); color: var(--on-look); }
+.panel-close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-control); background: none; color: var(--muted); }
+.panel-close:hover { background: var(--quiet); color: var(--ink); }
+.panel-close:focus-visible { outline-offset: -3px; }
+.panel dl { display: grid; gap: 12px; padding: 16px 0; border-block: 1px solid var(--line); }
 .panel dt { font-size: var(--small); color: var(--muted); }
-.panel dd { font-weight: 500; }
-.panel dd .quiet { display: inline-block; }
-.panel .address { font-size: var(--small); text-wrap: balance; }
-.panel dd :is(.address, .quiet) { font-weight: 400; }
+.panel dd { overflow-wrap: anywhere; }
+.panel dd .quiet { white-space: nowrap; }
 .panel .button { width: 100%; }
 .countdown { font: 600 var(--large)/1.25 var(--font); font-variant-numeric: tabular-nums; }
 
 @media (min-width: 860px) {
   .workspace:not(.workspace-demo) .panel {
-    position: absolute; z-index: 3; width: 380px; border-radius: var(--radius); box-shadow: var(--float);
+    position: absolute; z-index: 3; width: 380px; box-shadow: var(--float);
     transition: opacity 160ms var(--ease-out), transform 220ms var(--ease-out);
   }
-  .workspace-demo { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; padding-right: var(--gutter); }
-  .workspace-demo .panel { position: sticky; top: 16px; border-radius: var(--radius); box-shadow: var(--float); }
 }
 @media (max-width: 859px) {
-  /* The open payment takes the place of the week */
+  /* On a phone the calendar uses the whole width, and the open payment takes its place */
+  .window { --gutter: 16px; margin-inline: -16px; border: 0; border-radius: 0; }
   .window:has(.workspace-open) .toolbar, .window:has(.workspace-open) .above, .workspace-open .workspace-week, .window:has(.workspace-open) + .below { display: none; }
-  .panel { padding-inline: var(--gutter); }
-  .panel-top { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); border-radius: 0; }
-  .workspace:not(.workspace-demo) .panel { transition: opacity 160ms var(--ease-out), transform 220ms var(--ease-out); }
-  .workspace-demo .panel { margin-top: 24px; }
+  .workspace:not(.workspace-demo) .panel { padding: 24px var(--gutter); border-radius: 0; transition: opacity 160ms var(--ease-out), transform 220ms var(--ease-out); }
   .toolbar { min-height: 0; }
 }
 @starting-style {
@@ -160,7 +152,7 @@
   .workspace-demo .day-picker { display: none; }
   .workspace-demo .week-head { display: grid; grid-template-columns: var(--margin) minmax(0, 1fr); }
   .workspace-demo .week-head div { display: none; }
-  .workspace-demo .week-head .head-shown { display: block; grid-column: 2; justify-self: start; padding-left: 8px; }
+  .workspace-demo .week-head .head-shown { display: block; grid-column: 2; justify-self: start; }
 }
 
 /* Motion only shows a change. The old colour slides off and shows the new one. */

@@ -38,7 +38,7 @@ heading than below it.
 
 Before drawing a line, try space, then a background tint. Lines are allowed for the hours of a calendar and
 the edges of a form field. No lines between page sections or under rows of text.
-Corners: 5px payment blocks, 8px buttons and fields, 12px panels. Flat colour. A shadow only
+Corners: 5px payment blocks, 10px fields, 12px buttons, 16px panels. Flat colour. A shadow only
 on something that floats above the page.
 
 ## First screen
@@ -48,6 +48,15 @@ Follows two heroes from 21st.dev, in our own type, colours and shapes:
   rounded colour panel with the product floating in it. Our product is the example week.
 - Agency Hero Section (21st.dev/@shadcnspace/components/hero-01): the button with an arrow that crosses it on
   hover. Theirs is a pill with a circle. Ours is our button with a white block, like a payment in a calendar.
+
+## Setup, payment and test payment
+Layouts follow real components, in our own font, colours and shapes:
+- Setup: Onboarding Accordion (21st.dev/@ephraimduncan/components/onboarding-04). One step open at a time, so
+  there is one main button. What the person will write is shown on a small piece of calendar, never as a
+  coloured label on its own, because that looks like a button.
+- Open payment: white, with the state in a small coloured circle. No block of colour behind the title.
+- Test payment: Delivery Progress (21st.dev/@ibrandify/components/delivery-progress). The steps run down the
+  payment and the button sits in the step it belongs to.
 
 ## Buttons and menu
 

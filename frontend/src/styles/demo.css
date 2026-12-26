@@ -1,34 +1,27 @@
-/* The judge demo, around the calendar: a line of time above it, and what is going on below it. */
-.page-demo { max-width: 90rem; margin: 0 auto; }
-.page-demo .page-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 48px; margin: 24px 0 16px; }
+/* The judge demo: one payment and its steps, with the day it is written on beside it, and what is going on below. */
+.page-demo { max-width: 66rem; margin: 0 auto; }
+.workspace-demo { display: grid; grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); gap: 32px; align-items: start; }
+.workspace-demo .panel { box-shadow: var(--float); }
+.workspace-demo .window { padding: 16px 16px 0 0; }
+.workspace-demo .week-head { position: static; }
 
-/* Approve, wait, paid. The moment you are in is wider and larger than the other two. */
-.moments { display: grid; margin-bottom: 8px; }
-.moments[data-at='0'] { grid-template-columns: 2.4fr 1fr 1fr; }
-.moments[data-at='1'] { grid-template-columns: 1fr 2.4fr 1fr; }
-.moments[data-at='2'] { grid-template-columns: 1fr 1fr 2.4fr; }
-.moments li { min-width: 0; min-height: 116px; }
-.moment-bar { height: 12px; overflow: hidden; background: var(--line); }
-.moments li:first-child .moment-bar { border-radius: var(--radius-block) 0 0 var(--radius-block); }
-.moments li:last-child .moment-bar { border-radius: 0 var(--radius-block) var(--radius-block) 0; }
-.moments li + li .moment-bar { margin-left: 2px; }
-.moment-bar i { display: block; height: 100%; transform-origin: left; }
-.bar-planned { background: var(--planned); }
-.bar-approved { background: var(--approved); }
-.bar-paid { background: var(--paid); }
-.bar-failed { background: var(--failed); }
-.moment-label { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-right: 16px; font-weight: 500; color: var(--muted); }
-[aria-current] > .moment-label { color: var(--ink); }
-.moment-now { display: grid; gap: 4px; padding: 8px 24px 0 0; }
-.moment-title { font: 500 var(--title)/1.2 var(--font); font-variant-numeric: tabular-nums; }
-.moments a { display: inline-block; }
+/* A line runs through the steps. A finished one is ticked, and the one you are on is ringed. */
+.track li { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 12px; padding-bottom: 16px; }
+.track li:last-child { padding-bottom: 0; }
+.track li:not(:last-child)::before { content: ''; position: absolute; left: 11px; top: 28px; bottom: 0; width: 2px; background: var(--line); }
+.track .track-done:not(:last-child)::before { background: var(--ink); }
+.track-mark { display: grid; place-items: center; width: 24px; height: 24px; margin-top: 1px; border: 1.5px solid var(--edge); border-radius: 50%; }
+.track-done .track-mark { border-color: var(--ink); background: var(--ink); color: var(--page); }
+.track-failed .track-mark { border-color: var(--failed); background: var(--failed); color: var(--page); }
+[aria-current] > .track-mark { border-color: var(--ink); }
+[aria-current]:not(.track-done, .track-failed) > .track-mark::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.track h3 { font-size: var(--base); line-height: 1.5; color: var(--muted); }
+.track :is(.track-done, [aria-current]) > h3 { color: var(--ink); }
+.track-now { grid-column: 2; display: grid; gap: 12px; padding-top: 4px; }
+.wait { height: 6px; overflow: hidden; border-radius: 3px; background: var(--line); }
+.wait i { display: block; height: 100%; background: var(--approved); transform-origin: left; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .bar-landed { animation: bar-land 0.7s var(--ease-out) both; }
-}
-@keyframes bar-land { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-
-.behind { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 48px 64px; margin-top: 48px; }
+.behind { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 48px 64px; margin-top: 64px; }
 .behind section { display: grid; gap: 12px; align-content: start; justify-items: start; }
 .behind dl { display: grid; gap: 12px; }
 .behind dl div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 0 16px; }
@@ -37,18 +30,6 @@
 
 @media (max-width: 859px) {
   .behind { grid-template-columns: minmax(0, 1fr); }
-  /* On a phone the thing to press comes before the calendar. */
-  .page-demo .workspace-demo { display: flex; flex-direction: column; gap: 24px; }
-  .page-demo .workspace-demo .panel { order: -1; margin-top: 12px; }
-  .page-demo .toolbar { display: none; }
-}
-@media (max-width: 699px) {
-  /* The line stays whole, and only the current moment gets its own words under it. */
-  .page-demo .moments { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .moments li { display: contents; }
-  .moment-bar { grid-row: 1; }
-  .moment-label { grid-row: 2; padding-right: 4px; }
-  .moment-now { grid-row: 3; grid-column: 1 / -1; min-height: 104px; padding: 8px 0 0; }
-  .moment-title { font-size: var(--title); }
+  .workspace-demo { grid-template-columns: minmax(0, 1fr); }
   .behind dl div { grid-template-columns: minmax(0, 1fr); }
 }

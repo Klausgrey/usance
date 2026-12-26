@@ -37,8 +37,9 @@
   /* Space comes from 4, 8, 12, 16, 24, 32, 48, 64, 96, 128 */
   --gutter: clamp(16px, 3vw, 48px);
   --radius-block: 5px;
-  --radius-control: 8px;
-  --radius: 12px;
+  --radius-field: 10px;
+  --radius-control: 12px;
+  --radius: 16px;
   --float: 0 0 0 1px rgb(20 26 36 / 0.06), 0 2px 4px rgb(20 26 36 / 0.06), 0 12px 32px rgb(20 26 36 / 0.12);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -102,7 +103,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .button-go { --side: 18px; position: relative; overflow: hidden; padding-inline: var(--side) calc(var(--side) + 32px); }
 .button-go > [data-label] { transition: transform 420ms var(--ease-in-out); }
 .go { position: absolute; inset: 4px; display: flex; justify-content: flex-end; pointer-events: none; transition: transform 420ms var(--ease-in-out); }
-.go i { display: grid; place-items: center; width: 36px; height: 100%; border-radius: var(--radius-block); background: var(--page); color: var(--ink); }
+.go i { display: grid; place-items: center; width: 36px; height: 100%; border-radius: 8px; background: var(--page); color: var(--ink); }
 .go svg { transform: rotate(-45deg); transition: transform 420ms var(--ease-in-out); }
 @media (hover: hover) {
   .button-go:not([aria-disabled='true']):hover > [data-label] { transform: translateX(32px); }

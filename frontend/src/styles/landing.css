@@ -86,7 +86,7 @@ body:has(.land) { --gutter: max(clamp(16px, 4vw, 64px), calc((100vw - 1360px) / 
 .bola-state > span { grid-area: 1 / 1; display: flex; align-items: center; gap: 4px; opacity: 0; }
 .stage[data-step='approved'] [data-for='approved'], .stage[data-step='paid'] [data-for='paid'] { opacity: 1; transition: opacity 200ms 160ms ease; }
 
-.hold { position: absolute !important; inset: auto 8px 8px; min-height: 44px; padding: 8px; overflow: hidden; border: 0; border-radius: 4px; background: var(--page); font-weight: 500; line-height: 1.1; transition: transform 160ms var(--ease-out); }
+.hold { position: absolute !important; inset: auto 8px 8px; min-height: 44px; padding: 8px; overflow: hidden; border: 0; border-radius: 8px; background: var(--page); font-weight: 500; line-height: 1.1; transition: transform 160ms var(--ease-out); }
 .hold-fill { position: absolute; inset: 0; display: grid; place-items: center; background: var(--approved); color: var(--page); clip-path: inset(0 100% 0 0); }
 @media (hover: hover) { .hold:hover { background: var(--quiet); } }
 .hold:active, .is-pressed .hold { transform: scale(0.97); }

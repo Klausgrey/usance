@@ -14,3 +14,4 @@ export const cross = mark('M4 4l8 8M12 4l-8 8');
 const chevron = (path) => html`<svg class="tick" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="${path}"/></svg>`;
 export const back = chevron('M10 3L5 8l5 5');
 export const forward = chevron('M6 3l5 5-5 5');
+export const down = html`<svg class="tick chevron" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>`;

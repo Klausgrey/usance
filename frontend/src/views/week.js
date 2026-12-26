@@ -17,7 +17,7 @@ function summary({ balance, limit, rejected }) {
     ${balance === null ? 'Connect a wallet to see your balance.' : html`<span>Balance <strong>${showAmount(balance)} USDC</strong></span>`}
     ${limit.weekly
       ? html`<span>Left this week <strong>${showAmount(remaining(limit.weekly, limit.used))} of ${showAmount(limit.weekly)} USDC</strong></span>`
-      : html`<span><a href="/setup">Set a weekly limit</a> to catch typing mistakes.</span>`}`;
+      : html`<a href="/setup">Set a weekly limit</a>`}`;
 }
 
 /** Drawn as an outline, because it never became a payment. */
