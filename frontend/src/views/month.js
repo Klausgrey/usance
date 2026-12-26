@@ -20,8 +20,10 @@ const startOfToday = () => new Date(new Date().setHours(0, 0, 0, 0));
 const byTime = (a, b) => new Date(a.dueAt) - new Date(b.dueAt);
 
 const chip = (payment, selectedId, inList = false) => html`<button type="button" class="chip look-${lookOf(payment)}" data-action="open" data-id="${payment.id}" data-key="${inList ? 'row' : 'block'}-${payment.id}" aria-pressed="${payment.id === selectedId ? 'true' : 'false'}">
-  ${statusIcon(payment)}<span class="chip-name">${payment.name}</span> <span class="chip-amount">${showAmount(payment.amount)}<span class="chip-unit"> ${payment.asset}</span></span>
-  <span class="chip-time">${shortTime(payment.dueAt)}</span>${inList ? html`<span class="chip-status">${statusLine(payment)}</span>` : html`<span class="sr-only">${statusLine(payment)}</span>`}</button>`;
+  <span class="chip-top">${statusIcon(payment)}<span class="chip-name">${payment.name}</span> <span class="chip-amount">${showAmount(payment.amount)}<span class="chip-unit"> ${payment.asset}</span></span>
+    <span class="chip-time">${shortTime(payment.dueAt)}</span></span>
+  ${payment.note && html`<span class="chip-note">${payment.note}</span>`}
+  ${inList ? html`<span class="chip-status">${statusLine(payment)}</span>` : html`<span class="sr-only">${statusLine(payment)}</span>`}</button>`;
 
 /** What fits in one day. `firstId` is always among them. */
 function fitting(due, firstId) {

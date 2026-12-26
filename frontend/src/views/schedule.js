@@ -271,7 +271,7 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
 
   /** Saves the person if they are new, then writes the event. */
   const addPayment = async (form) => {
-    const { chosen, isNew, amount, dueAt } = readForm(form, me.people);
+    const { chosen, isNew, amount, note, dueAt } = readForm(form, me.people);
     let personId = chosen.id;
     if (isNew) {
       const known = new Set(me.people.map((p) => p.id));
@@ -280,7 +280,7 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
       // They are saved now, so if the next part fails the form keeps them chosen.
       paint(side.querySelector('.who-slot'), who({ people: me.people, person: personId }));
     }
-    const made = await api.addPayment({ personId, amount, dueAt: dueAt.toISOString() });
+    const made = await api.addPayment({ personId, amount, note, dueAt: dueAt.toISOString() });
     if (signal.aborted) return;
     announce(`${made.name}, ${made.amount} USDC is in your calendar.`);
     const due = new Date(made.dueAt);

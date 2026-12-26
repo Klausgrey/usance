@@ -54,6 +54,7 @@ const problems = {
   too_far: () => 'This is more than five months away. Stellar can’t hold a permission that long, so approve it closer to the date.',
   bad_address: () => 'This isn’t a full Stellar address. It should start with G and have 56 characters.',
   bad_amount: () => 'Write an amount above zero.',
+  bad_note: () => 'Use up to 80 characters.',
   bad_name: () => 'Write a name of up to 40 characters.',
   event_changed: () => 'The calendar event changed. Check the details, then approve again.',
   google_down: () => 'Google didn’t answer. Wait a minute, then try again.',

@@ -1,11 +1,12 @@
 // Keeps payments in step with each user's "Payments" calendar.
 import { randomUUID } from 'node:crypto';
+import { toDescription } from '../note.js';
 import { insertPayment } from '../payments/store.js';
 import { Problem } from '../problem.js';
 import { contractPaymentId, FURTHEST_DUE_MS } from '../stellar/usance.js';
 import { listPeople } from '../users/store.js';
 import { isSame, readEvent, toRejected } from './read.js';
-import { findUser, isRemovable, latestVersion, latestVersions, markChanged, removePayment, removePlanned, rewrite, saveMarked, saveRejected, unmarkedPaid } from './store.js';
+import { findUser, isRemovable, latestVersion, latestVersions, markChanged, removePayment, removePlanned, rewrite, saveMarked, saveNote, saveRejected, unmarkedPaid } from './store.js';
 
 const EVERY_MS = 60_000;
 const EVENT_MS = 30 * 60_000; // how long a new event looks in Google Calendar
@@ -29,6 +30,7 @@ export function createCalendarSync(google) {
     const said = event ? readEvent(event, user) : { reason: { code: 'deleted' } };
     const person = said.name && people.find((p) => p.name.toLowerCase() === said.name.toLowerCase());
     const matches = Boolean(row) && isSame(said, row);
+    if (row && !said.reason && said.note !== row.note) await saveNote(row.id, said.note);
 
     if (row?.status === 'approved' && !row.changed) {
       if (matches) return null;
@@ -64,6 +66,7 @@ export function createCalendarSync(google) {
       amount,
       dueAt,
       expiresAt,
+      note: said.note,
     });
     return null;
   }
@@ -126,11 +129,12 @@ export function createCalendarSync(google) {
     },
 
     /** Writes a new event and reads it back through the same checks as one typed in Google Calendar. */
-    async write(user, person, { title, dueAt }) {
+    async write(user, person, { title, note, dueAt }) {
       await reading.get(user.id)?.catch(() => {});
       const calendarId = user.calendar_id;
       const event = {
         summary: title,
+        ...(note && { description: toDescription(note) }),
         start: { dateTime: dueAt.toISOString(), timeZone: user.time_zone },
         end: { dateTime: new Date(dueAt.getTime() + EVENT_MS).toISOString(), timeZone: user.time_zone },
       };

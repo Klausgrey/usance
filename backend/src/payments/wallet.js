@@ -1,6 +1,7 @@
 // A signed in user's payments: the calendar, writing a new one, and approving or cancelling with their own wallet.
 // We build a transaction, their wallet signs it in the browser, and we send it.
 import { fromUnits, readAmount } from '../money.js';
+import { cleanNote } from '../note.js';
 import { Problem } from '../problem.js';
 import { contractFor } from '../stellar/contracts.js';
 import { refusalFrom } from '../stellar/errors.js';
@@ -101,7 +102,7 @@ export function createWalletPayments({ reader, sync, onChange }) {
     },
 
     /** "New payment": an event in their own calendar. They still approve it with their wallet. */
-    async add(user, { personId, amount, dueAt: at }) {
+    async add(user, { personId, amount, note, dueAt: at }) {
       const person = (await listPeople(user.id)).find((p) => p.id === personId);
       if (!person) throw new Problem('not_found', { status: 404 });
       const units = readAmount(amount);
@@ -111,7 +112,7 @@ export function createWalletPayments({ reader, sync, onChange }) {
       if (typeof at !== 'string' || Number.isNaN(dueAt.getTime())) throw new Problem('bad_request');
       if (dueAt <= Date.now()) throw new Problem('past');
       if (dueAt > Date.now() + FURTHEST_DUE_MS) throw new Problem('too_far');
-      const row = await sync.write(user, person, { title: `Pay ${person.name} ${fromUnits(units)} USDC`, dueAt });
+      const row = await sync.write(user, person, { title: `Pay ${person.name} ${fromUnits(units)} USDC`, note: cleanNote(note), dueAt });
       onChange();
       return toPublic(row);
     },

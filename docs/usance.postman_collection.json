@@ -124,7 +124,7 @@
             "description": "Makes a payment from the demo wallet. Name and amount are optional, and the amount can be up to 0.5. Saves its id for the next requests.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Bola\",\n  \"amount\": \"0.10\"\n}"
+              "raw": "{\n  \"name\": \"Bola\",\n  \"amount\": \"0.10\",\n  \"note\": \"Poster design\"\n}"
             }
           },
           "event": [
@@ -569,7 +569,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"personId\": \"{{personId}}\",\n  \"amount\": \"1\",\n  \"dueAt\": \"{{due}}\"\n}"
+              "raw": "{\n  \"personId\": \"{{personId}}\",\n  \"amount\": \"1\",\n  \"note\": \"Logo design\",\n  \"dueAt\": \"{{due}}\"\n}"
             },
             "description": "Writes \"Pay Bola 1 USDC\" in your Payments calendar in Google, one hour from now. Nothing is paid until your wallet approves it."
           },

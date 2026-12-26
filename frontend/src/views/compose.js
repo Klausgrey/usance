@@ -2,7 +2,7 @@ import { dateKey, longDate, time } from '../lib/dates.js';
 import { html } from '../lib/html.js';
 import { isAmount, showAmount } from '../lib/money.js';
 import { closeButton } from './panel.js';
-import { personFields, personProblems } from './person.js';
+import { noteField, personFields, personProblems } from './person.js';
 
 export const NEW = 'new'; // stands for a person who isn't saved yet
 
@@ -32,7 +32,7 @@ export function who({ people, person }) {
         <p class="problem" id="person-problem"></p>`}</div>`;
 }
 
-/** New payment: who, how much, when. It becomes an event in the Payments calendar. */
+/** New payment: who, how much, what for, when. It becomes an event in the Payments calendar. */
 export const compose = ({ at }) => html`${closeButton}
   <h2 id="panel-title" tabindex="-1" data-key="panel-title">New payment</h2>
   <form id="new-payment" novalidate>
@@ -40,6 +40,7 @@ export const compose = ({ at }) => html`${closeButton}
     <div class="field"><label for="amount">How much</label>
       <div class="with-unit"><input id="amount" name="amount" inputmode="decimal" autocomplete="off" maxlength="17" placeholder="0" aria-describedby="amount-problem"><span>USDC</span></div>
       <p class="problem" id="amount-problem"></p></div>
+    ${noteField()}
     <div class="when"><div class="field"><label for="day">Day</label><input id="day" name="day" type="date" value="${dateKey(at)}" min="${dateKey(new Date())}" aria-describedby="when-problem"></div>
       <div class="field"><label for="time">Time</label><input id="time" name="time" type="time" value="${clock(at)}" aria-describedby="when-problem"></div>
       <p class="problem" id="when-problem"></p></div>
@@ -49,7 +50,7 @@ export const compose = ({ at }) => html`${closeButton}
 
 /** Reads the form. Answers the payment to write, or what to fix, by field. */
 export function readForm(form, people) {
-  const { person, amount, day, time: at, name, address } = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
+  const { person, amount, note, day, time: at, name, address } = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
   const isNew = person === NEW;
   const chosen = isNew ? { name, address } : people.find((p) => p.id === person);
   const dueAt = new Date(`${day}T${at}`);
@@ -59,7 +60,7 @@ export function readForm(form, people) {
     amount: isAmount(amount) ? '' : 'Write an amount above zero.',
     when: Number.isNaN(dueAt.getTime()) ? 'Choose a day and a time.' : dueAt <= Date.now() ? 'That time has passed. Choose a later one.' : '',
   };
-  return { chosen, isNew, amount, dueAt, problems };
+  return { chosen, isNew, amount, note, dueAt, problems };
 }
 
 /** Says what will be written, once there is enough to say. */

@@ -12,7 +12,7 @@ import { calendar } from './calendar.js';
 import { cross, plus, tick } from './icons.js';
 import { agenda, month, smallMonth } from './month.js';
 import { closeButton, details, goesOut, money, proof } from './panel.js';
-import { FIELD_OF, showProblems } from './person.js';
+import { FIELD_OF, noteField, showProblems } from './person.js';
 import { onPhone, placeBeside, readView, toolbar } from './workspace.js';
 
 const FINAL = ['paid', 'not_paid', 'missed', 'cancelled'];
@@ -38,6 +38,7 @@ const form = (asset) => html`${closeButton}
       <div class="with-unit"><input id="amount" name="amount" inputmode="decimal" autocomplete="off" maxlength="9" value="0.10" aria-describedby="amount-help amount-problem"><span>${asset}</span></div>
       <p class="quiet" id="amount-help">Up to ${MOST}. It’s test money, from our test wallet to a second one of ours.</p>
       <p class="problem" id="amount-problem"></p></div>
+    ${noteField('Poster design')}
     <button class="button">Add to calendar</button>
     <p class="problem" id="panel-problem" role="alert"></p></form>`;
 

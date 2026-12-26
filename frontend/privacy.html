@@ -28,6 +28,7 @@
           <li>We read its events, from 7 days ago to about five months ahead. This happens when you sign in, about once a minute while your calendar page is open, and again before a payment is approved or sent.</li>
           <li>We add an event when you write a payment in Usance.</li>
           <li>When a payment is made, we change the event’s title to “Paid” and add a public link to its description.</li>
+          <li>If you write what a payment is for, we put it in the event’s description, and read it back from there.</li>
           <li>We delete an event when you press “Remove from calendar”.</li>
         </ul>
 
@@ -36,11 +37,11 @@
           <li>Your email address, Google account ID and time zone.</li>
           <li>The key Google gives us to use the Payments calendar, and that calendar’s ID. The key is encrypted.</li>
           <li>Your wallet’s public address, your weekly limit, and the names and wallet addresses of people you save.</li>
-          <li>Your payments: name, address, amount, time, whether it was paid, its calendar event ID and its Stellar transactions.</li>
+          <li>Your payments: name, address, amount, time, what it’s for (the first 80 characters of the event’s description), whether it was paid, its calendar event ID and its Stellar transactions.</li>
           <li>The title and time of recent and upcoming events in the Payments calendar that we couldn’t read as a payment, so the page can tell you why.</li>
         </ul>
         <p><strong>We never ask for, see or keep your wallet’s secret key.</strong> You sign in your own wallet app.</p>
-        <p>If you try the demo, we keep the name and amount you type. To limit how many demos one visitor can start, the server’s memory holds a scrambled form of your IP address. It isn’t saved in the database. The web server in front of Usance may also keep ordinary access logs, which include IP addresses.</p>
+        <p>If you try the demo, we keep the name, the amount and the reason you type. To limit how many demos one visitor can start, the server’s memory holds a scrambled form of your IP address. It isn’t saved in the database. The web server in front of Usance may also keep ordinary access logs, which include IP addresses.</p>
 
         <h2>Cookies</h2>
         <p>We use two, both only for signing in. One keeps you signed in for up to 30 days. The other lasts up to 10 minutes while you go to Google and back. We use no ads and no tracking.</p>
@@ -50,7 +51,7 @@
 
         <h2>Who else sees it</h2>
         <ul>
-          <li><strong>Everyone, for payments on Stellar.</strong> The wallet addresses, amount and times of a payment you approve are public and can’t be deleted. We don’t put names, email addresses or event titles there.</li>
+          <li><strong>Everyone, for payments on Stellar.</strong> The wallet addresses, amount and times of a payment you approve are public and can’t be deleted. We don’t put names, email addresses, event titles or what a payment is for there.</li>
           <li><strong>The services that run Usance:</strong> Neon for the database, and the company that hosts our server.</li>
           <li><strong>Stellar services and your wallet app,</strong> which get the transactions and your public address.</li>
         </ul>

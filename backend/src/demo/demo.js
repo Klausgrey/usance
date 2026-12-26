@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { config } from '../config.js';
 import { pool } from '../db.js';
 import { fromUnits, readAmount, toUnits } from '../money.js';
+import { cleanNote } from '../note.js';
 import { readRange } from '../payments/range.js';
 import { buildSigned, sendSigned } from '../payments/signed.js';
 import { findPayment, insertPayment, promisedFrom, saveTry, setDue, showcaseOf, toPublic } from '../payments/store.js';
@@ -102,7 +103,7 @@ export function createDemo(keys, { onChange }) {
     return row;
   }
 
-  function write({ name, amount, dueAt, showcase }) {
+  function write({ name, amount, note, dueAt, showcase }) {
     const id = randomUUID();
     return insertPayment({
       id,
@@ -113,6 +114,7 @@ export function createDemo(keys, { onChange }) {
       payeeName: name,
       payeeAddress: keys.demoPayee.publicKey(),
       amount,
+      note,
       dueAt,
       expiresAt: new Date(dueAt.getTime() + WINDOW_MS),
       showcase,
@@ -163,14 +165,15 @@ export function createDemo(keys, { onChange }) {
       return code ? { available: false, asset, reason: { code } } : { available: true, asset };
     },
 
-    async start(ip, { name = 'Bola', amount = '0.10' } = {}) {
+    async start(ip, { name = 'Bola', amount = '0.10', note } = {}) {
       const units = readAmount(amount);
       if (units <= 0n || units > MOST) throw new Problem('demo_amount');
       const payee = cleanName(name);
+      const reason = cleanNote(note);
       const code = await closedBecause();
       if (code) throw new Problem(code, { status: 503 });
       countVisit(ip);
-      const row = await write({ name: payee, amount: units, dueAt: new Date() });
+      const row = await write({ name: payee, amount: units, note: reason, dueAt: new Date() });
       onChange();
       return onCalendar(row);
     },

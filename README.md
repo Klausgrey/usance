@@ -3,12 +3,10 @@
 Write "Pay Bola 20 USDC" in your Google Calendar and approve it once with your own Stellar wallet.
 At the agreed time the money goes out, and the event changes to "Paid" with a public link.
 
-*Usance* (say "YOO-zuns") is an old banking word for the time between agreeing to pay and paying.
-
 ![The first page of Usance, with an example week where Pay Bola 20 USDC has been paid](docs/usance.png)
 
 **Try it: <https://usance.duckdns.org>**. Press **Try it with test money** to see a real testnet payment in about a minute,
-with no Google login and no wallet. The [steps are below](#see-a-real-payment). You can also
+with no Google login and no wallet. Your own calendar needs both. The [steps are below](#see-a-real-payment). You can also
 [run it on your own computer](#how-to-run).
 
 ## Who it's for

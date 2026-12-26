@@ -62,7 +62,7 @@
 
 /* The month fills the window, so every week is in sight */
 .month-head { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 4px 0 8px; font: 500 var(--small)/1.2 var(--font); color: var(--muted); text-align: center; }
-.month-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: max(128px, calc((100vh - 72px - 68px - 34px - 26px) / var(--weeks))); }
+.month-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: minmax(max(128px, calc((100vh - 72px - 68px - 34px - 26px) / var(--weeks))), auto); }
 .date { position: relative; min-width: 0; padding: 4px; border-top: 1px solid var(--line); container: date / inline-size; }
 .date:not(:nth-child(7n)) { border-right: 1px solid var(--line); }
 .date time { display: flex; align-items: center; justify-content: center; gap: 0.3em; min-width: 30px; height: 30px; font-variant-numeric: tabular-nums; line-height: 1; }
@@ -80,8 +80,10 @@
 .date ul > li { pointer-events: auto; }
 .date:has(li:nth-child(3)) .date-add > .tick { display: none; }
 
-.chip { display: flex; align-items: center; gap: 5px; width: 100%; min-height: 28px; padding: 2px 7px; border: 0; border-radius: var(--radius-block); background: var(--look); color: var(--on-look); font-size: var(--small); line-height: 1.2; text-align: left; font-variant-numeric: tabular-nums; }
-.chip > .tick { width: 13px; height: 13px; }
+.chip { display: grid; align-content: center; width: 100%; min-height: 28px; padding: 2px 7px; border: 0; border-radius: var(--radius-block); background: var(--look); color: var(--on-look); font-size: var(--small); line-height: 1.2; text-align: left; font-variant-numeric: tabular-nums; }
+.chip-top { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.chip-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-top > .tick { width: 13px; height: 13px; }
 .chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .chip-amount { flex: none; }
 .chip-time { flex: none; margin-left: auto; }
@@ -134,8 +136,9 @@
   .agenda h2 strong { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; font: 500 var(--large)/1 var(--font); color: var(--ink); }
   .agenda .date-today strong { background: var(--ink); color: var(--page); }
   .agenda ul { display: grid; gap: 6px; }
-  .agenda .chip { flex-wrap: wrap; min-height: 60px; padding: 8px 12px; font-size: var(--base); }
-  .agenda .chip > .tick { display: none; }
-  .agenda .chip-status { flex-basis: 100%; font-size: var(--small); }
+  .agenda .chip { gap: 2px; min-height: 60px; padding: 8px 12px; font-size: var(--base); }
+  .agenda .chip-top > .tick { display: none; }
+  .agenda .chip-note { font-size: var(--small); }
+  .agenda .chip-status { font-size: var(--small); }
   .agenda .chip-status .tick { width: 13px; height: 13px; margin-right: 5px; vertical-align: -1px; }
 }

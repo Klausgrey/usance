@@ -63,7 +63,7 @@ const page = html`
           <a class="button button-go" href="/demo"><span data-label>Try it with test money</span>${go}</a>
           <a class="land-own button button-plain" href="/calendar">Use my own calendar</a>
         </div>
-        <p class="quiet">${isSample ? 'Shows the steps with sample data. Nothing is sent.' : 'Real payments on Stellar’s test network. No login and no wallet needed.'}</p>
+        <p class="quiet">${isSample ? 'Shows the steps with sample data. Nothing is sent.' : 'The demo needs no login and no wallet. To send your own payments, sign in with Google and connect a wallet.'}</p>
       </div>
     </section>
     ${stage}

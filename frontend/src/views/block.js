@@ -69,6 +69,7 @@ export function block(payment, { selected = false, landed = false } = {}) {
   return html`<button type="button" class="block look-${lookOf(payment)}${motion}" data-action="open" data-id="${payment.id}" data-key="block-${payment.id}"
     aria-pressed="${selected ? 'true' : 'false'}" ${payment.changed && html`title="${CHANGED}"`}>
     ${title(payment)}
+    ${payment.note && html`<span class="block-note">${payment.note}</span>`}
     <span class="block-time">${time(payment.dueAt)}</span>
     <span class="block-status">${statusLine(payment)}</span></button>`;
 }

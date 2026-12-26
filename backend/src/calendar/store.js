@@ -25,6 +25,9 @@ export const rewrite = (id, { name, address, amount, dueAt, expiresAt }) => one(
   [id, name, address, amount.toString(), dueAt, expiresAt],
 );
 
+/** Only our record of what it's for. The payment and its approval stay as they are. */
+export const saveNote = (id, note) => pool.query('UPDATE payments SET note = $2 WHERE id = $1', [id, note]);
+
 export const removePlanned = (id) => one(`DELETE FROM payments WHERE id = $1 AND status = 'planned' AND schedule_sent_at IS NULL RETURNING id`, [id]);
 
 /**

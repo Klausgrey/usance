@@ -32,7 +32,7 @@ wording, in `frontend/src/lib/copy.js`.
 | `no_wallet` | | No wallet connected yet |
 | `too_far` | | Due more than 150 days ahead, when the signed permission could end first |
 | `wallet_failed` | | What came back isn't a signed transaction |
-| `bad_address`, `bad_amount`, `bad_name` | | A value that can't be saved |
+| `bad_address`, `bad_amount`, `bad_name`, `bad_note` | | A value that can't be saved |
 | `event_changed` | | The event changed between showing it and approving it |
 | `unknown_result` | | Sent, but the result isn't known yet |
 | `duplicate_name` | | That name is already saved |
@@ -54,6 +54,7 @@ wording, in `frontend/src/lib/copy.js`.
   "address": "G...",
   "amount": "20",
   "asset": "USDC",
+  "note": "Logo design",
   "dueAt": "2027-01-01T13:00:00.000Z",
   "expiresAt": "2027-01-01T15:00:00.000Z",
   "status": "planned",
@@ -66,6 +67,7 @@ wording, in `frontend/src/lib/copy.js`.
 ```
 
 - `source`: `calendar` or `demo`.
+- `note`: what the payment is for, up to 80 characters, or null. It never goes on Stellar.
 - `status`: `planned`, `approved`, `sending`, `paid`, `not_paid`, `missed` or `cancelled`.
 - `changed`: an approved event was edited, so the old payment must be cancelled.
 - `unsure`: true while `sending` and the result is unknown.
@@ -105,13 +107,13 @@ wording, in `frontend/src/lib/copy.js`.
 | `POST /people` | `{ "name", "address" }` | Me |
 | `DELETE /people/:id` | | Me |
 | `GET /calendar?from=&to=` | | `{ "payments": [Payment], "rejected": [Rejected], "wallet": "ready", "balance": "85", "promised": "7.5", "limit": { "weekly": "200", "used": "45" } }`. Up to six weeks. `used` is for this week, `promised` is the USDC in approved payments that haven't gone out yet. `balance`, `promised` and `wallet` are null with no wallet. `wallet` is `empty` (no test XLM yet), `no_usdc` (can't hold USDC yet) or `ready` |
-| `POST /payments` | `{ "personId", "amount": "20", "dueAt" }` | 201 and a planned Payment. It writes "Pay Bola 20 USDC" in the Payments calendar in Google. The wallet still has to approve it |
+| `POST /payments` | `{ "personId", "amount": "20", "note", "dueAt" }`, `note` is optional | 201 and a planned Payment. It writes "Pay Bola 20 USDC" in the Payments calendar in Google, with the note as the event's description. The wallet still has to approve it |
 | `DELETE /payments/:id` | | 204. Takes the payment off the calendar and deletes its Google event. An approved one has to be cancelled first, and a paid one stays, so those answer 409 `payment_changed` |
 | `POST /payments/:id/approve/prepare` | | `{ "xdr", "networkPassphrase", "address" }`, where `address` is the wallet that must sign |
 | `POST /payments/:id/approve/submit` | `{ "signedXdr" }` | Payment |
 | `POST /payments/:id/cancel/prepare` | | `{ "xdr", "networkPassphrase", "address" }`, where `address` is the wallet that must sign |
 | `POST /payments/:id/cancel/submit` | `{ "signedXdr" }` | Payment |
-| `POST /demo` | `{ "name", "amount" }`, both optional, amount up to 0.5 | Demo payment |
+| `POST /demo` | `{ "name", "amount", "note" }`, all optional, amount up to 0.5 | Demo payment |
 | `GET /demo/calendar?from&to&id` | | `{ "payment", "payments", "balance", "promised" }`. `id` adds the visitor's own payment |
 | `GET /demo/:id` | | Demo payment |
 | `POST /demo/:id/approve` | | Demo payment, due 20 seconds from now |

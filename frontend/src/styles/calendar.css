@@ -61,6 +61,7 @@
 }
 .block-title { display: flex; flex-wrap: wrap; gap: 0 0.28em; max-width: 100%; font: 600 var(--base)/1.15 var(--font); }
 .block-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.block-note { max-width: 100%; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .block-time { margin-top: 1px; }
 .block-status { margin-top: auto; text-wrap: balance; }
 .block-status strong { white-space: nowrap; }

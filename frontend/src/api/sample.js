@@ -32,7 +32,7 @@ function payment(name, amount, dueAt, status, extra = {}) {
   return {
     id: newId(), source: 'calendar', name, address: person.address, amount, asset: 'USDC',
     dueAt: dueAt.toISOString(), expiresAt: new Date(dueAt.getTime() + 2 * HOUR).toISOString(),
-    status, reason: null, changed: false, unsure: false, paidAt: null, hash: null, ...extra,
+    status, note: null, reason: null, changed: false, unsure: false, paidAt: null, hash: null, ...extra,
   };
 }
 
@@ -41,15 +41,15 @@ function firstState() {
     signedIn: false,
     me: { email: 'you@example.com', google: 'ok', wallet: null, weeklyLimit: null, people: [] },
     payments: [
-      payment('Ada', '45', at(-4, 11), 'paid', { paidAt: at(-4, 11).toISOString() }),
-      payment('Tunde', '120', at(-3, 15), 'not_paid', { reason: { code: 'low_balance', balance: '85', needed: '120', asset: 'USDC' } }),
-      payment('Chidi', '15', at(-2, 9, 30), 'missed', { reason: { code: 'not_approved' } }),
+      payment('Ada', '45', at(-4, 11), 'paid', { note: 'Homepage copy', paidAt: at(-4, 11).toISOString() }),
+      payment('Tunde', '120', at(-3, 15), 'not_paid', { note: 'New laptop', reason: { code: 'low_balance', balance: '85', needed: '120', asset: 'USDC' } }),
+      payment('Chidi', '15', at(-2, 9, 30), 'missed', { note: 'Photo editing', reason: { code: 'not_approved' } }),
       payment('Ada', '10', at(-1, 13), 'cancelled'),
       payment('Chidi', '7.5', at(0, 9), 'sending', { unsure: true }),
-      payment('Tunde', '30', at(1, 10), 'approved'),
-      payment('Bola', '20', at(1, 14), 'planned'),
+      payment('Tunde', '30', at(1, 10), 'approved', { note: 'Logo design' }),
+      payment('Bola', '20', at(1, 14), 'planned', { note: 'Poster design' }),
       payment('Ada', '25', at(3, 12), 'approved', { changed: true }),
-      payment('Chidi', '15', at(4, 16), 'planned'),
+      payment('Chidi', '15', at(4, 16), 'planned', { note: 'Website hosting' }),
     ],
     rejected: [
       { id: 'r1', title: 'Pay Bola twenty USDC', startsAt: at(1, 17).toISOString(), reason: { code: 'title' } },
@@ -175,10 +175,10 @@ export async function getCalendar(from, to) {
   };
 }
 
-export async function addPayment({ personId, amount, dueAt }) {
+export async function addPayment({ personId, amount, note, dueAt }) {
   await wait(600);
   const { name, address } = find(state.me.people, personId);
-  const item = { ...payment('Bola', amount, new Date(dueAt), 'planned'), name, address };
+  const item = { ...payment('Bola', amount, new Date(dueAt), 'planned'), name, address, note: note || null };
   state.payments.push(item);
   save();
   return copy(item);
@@ -212,9 +212,9 @@ export async function cancel({ id }) {
   return copy(item);
 }
 
-export async function startDemo({ name, amount }) {
+export async function startDemo({ name, amount, note }) {
   await wait();
-  const item = { ...payment('Bola', amount, new Date(), 'planned'), name, tries: { early: null, again: null }, example: false, approvalHash: null };
+  const item = { ...payment('Bola', amount, new Date(), 'planned'), name, note: note || null, tries: { early: null, again: null }, example: false, approvalHash: null };
   state.demos.push(item);
   save();
   return copy(item);

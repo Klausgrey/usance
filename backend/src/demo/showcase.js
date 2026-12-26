@@ -13,11 +13,11 @@ const TRY_AGAIN_MS = 60_000;
 
 /** What goes on each day, in turn. Hours are UTC. */
 const DAYS = [
-  [{ name: 'Tunde', amount: '0.30', hour: 10 }],
-  [{ name: 'Musa', amount: '0.20', hour: 9, left: true }, { name: 'Ngozi', amount: '0.45', hour: 13 }],
-  [{ name: 'Zainab', amount: '0.15', hour: 12 }],
-  [{ name: 'Chidi', amount: '0.50', hour: 15, left: true }],
-  [{ name: 'Ada', amount: '0.25', hour: 10 }, { name: 'Tunde', amount: '0.35', hour: 14 }],
+  [{ name: 'Tunde', amount: '0.30', note: 'Logo design', hour: 10 }],
+  [{ name: 'Musa', amount: '0.20', note: 'Ride to the workshop', hour: 9, left: true }, { name: 'Ngozi', amount: '0.45', note: 'Translation, two pages', hour: 13 }],
+  [{ name: 'Zainab', amount: '0.15', note: 'Social media posts', hour: 12 }],
+  [{ name: 'Chidi', amount: '0.50', note: 'Website hosting', hour: 15, left: true }],
+  [{ name: 'Ada', amount: '0.25', note: 'Blog post', hour: 10 }, { name: 'Tunde', amount: '0.35', note: 'Flyer design', hour: 14 }],
 ];
 /** More than the demo wallet ever holds. Friendbot gives 10,000 XLM and Circle's faucet 20 USDC. */
 const TOO_MUCH = { XLM: '25000', USDC: '500' };
@@ -27,10 +27,10 @@ function plan(rows) {
   const soon = new Date(Date.now() + TRY_AGAIN_MS);
   const today = Math.floor(Date.now() / DAY_MS);
   const wanted = [];
-  if (!rows.some((row) => row.showcase === 'first')) wanted.push({ place: 'first', name: 'Ada', amount: '0.40', dueAt: soon });
-  if (!rows.some((row) => row.showcase === 'missed')) wanted.push({ place: 'missed', name: 'Chidi', amount: '0.20', dueAt: soon, left: true });
+  if (!rows.some((row) => row.showcase === 'first')) wanted.push({ place: 'first', name: 'Ada', amount: '0.40', note: 'Homepage copy', dueAt: soon });
+  if (!rows.some((row) => row.showcase === 'missed')) wanted.push({ place: 'missed', name: 'Chidi', amount: '0.20', note: 'Photo editing', dueAt: soon, left: true });
   const failedLately = rows.some((row) => row.showcase.startsWith('short/') && Date.now() - row.due_at < FAIL_EVERY_MS);
-  if (!failedLately) wanted.push({ place: `short/${today}`, name: 'Tunde', amount: TOO_MUCH[config.demo.asset], dueAt: soon });
+  if (!failedLately) wanted.push({ place: `short/${today}`, name: 'Tunde', amount: TOO_MUCH[config.demo.asset], note: 'New laptop', dueAt: soon });
   for (let day = today + 1; day <= today + DAYS_AHEAD; day += 1) {
     DAYS[day % DAYS.length].forEach((item, i) => {
       wanted.push({ ...item, place: `${day}/${i}`, dueAt: new Date(day * DAY_MS + item.hour * 60 * 60_000) });
@@ -50,9 +50,9 @@ export function startShowcase({ payer, canPay, write, approve }) {
   async function fill() {
     if (!canPay()) return TRY_AGAIN_MS;
     const rows = await showcaseOf(payer, config.demo.asset);
-    for (const { name, amount, dueAt, place, left } of plan(rows)) {
+    for (const { name, amount, note, dueAt, place, left } of plan(rows)) {
       if (stopped) return null;
-      const row = rows.find((r) => r.showcase === place) ?? await write({ name, amount: toUnits(amount), dueAt, showcase: place });
+      const row = rows.find((r) => r.showcase === place) ?? await write({ name, amount: toUnits(amount), note, dueAt, showcase: place });
       if (!left && row.status === 'planned' && !row.schedule_sent_at) await approve(row.id);
     }
     return EVERY_MS;
