@@ -15,7 +15,7 @@ import { schedule } from './views/schedule.js';
 
 const routes = [
   { pattern: /^\/$/, view: landing, title: 'Usance: payments you write in your calendar' },
-  { pattern: /^\/demo\/(?<id>[\w-]+)$/, view: demo, title: 'Test payment, Usance' },
+  { pattern: /^\/demo(\/(?<id>[\w-]+))?$/, view: demo, title: 'Try it with test money, Usance' },
   { pattern: /^\/calendar$/, view: schedule, title: 'Your calendar, Usance' },
   { pattern: /./, view: notFound, title: 'Page not found, Usance' },
 ];

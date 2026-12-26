@@ -30,7 +30,7 @@ const removeQuestion = html`<p><strong>Remove this payment?</strong> The event i
     <button type="button" class="button button-plain" data-action="keep" data-key="keep">Keep it</button></div>`;
 
 /** What approving allows, and nothing more. */
-export const promise = (p) => `The money can only go to this address, for this amount, from ${time(p.dueAt)} to ${time(p.expiresAt)}. It can only go once.`;
+const promise = (p) => `The money can only go to this address, for this amount, from ${time(p.dueAt)} to ${time(p.expiresAt)}. It can only go once.`;
 
 /** The explanation and buttons for each state. */
 function state(payment, { isSample, walletStep }) {
@@ -66,11 +66,11 @@ export function goesOut(dueAt) {
   return new Date(dueAt) > Date.now() ? `Goes out ${countdown(dueAt)}` : 'Going out any second now';
 }
 
-/** What is being paid: its state, the title as it was written, when, and the full address. */
-export const details = (payment) => html`<p class="panel-status look-${lookOf(payment)}">${statusLine(payment)}</p>
+/** What is being paid: its state, the title as it was written, when, and the full address. `when` replaces a time that isn't set yet. */
+export const details = (payment, when) => html`<p class="panel-status look-${lookOf(payment)}">${statusLine(payment)}</p>
   <h2 id="panel-title" tabindex="-1" data-key="panel-title">Pay ${payment.name} <span class="panel-amount">${money(payment)}</span></h2>
   <dl>
-    <div><dt>When</dt><dd>${longDate(payment.dueAt)}, ${time(payment.dueAt)} <span class="quiet">${zoneName()}</span></dd></div>
+    <div><dt>When</dt><dd>${when || html`${longDate(payment.dueAt)}, ${time(payment.dueAt)} <span class="quiet">${zoneName()}</span>`}</dd></div>
     <div><dt>${payment.name}’s address</dt><dd class="address">${payment.address}</dd></div>
   </dl>`;
 

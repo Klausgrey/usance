@@ -71,6 +71,9 @@ async function signed(paymentId, action) {
 export const approve = (payment) => signed(payment.id, 'approve');
 export const cancel = (payment) => signed(payment.id, 'cancel');
 
-export const startDemo = () => request('POST', '/demo');
+export const startDemo = (payment) => request('POST', '/demo', payment);
+export const getDemoCalendar = (from, to, demoId) => request('GET', `/demo/calendar?${new URLSearchParams({ from: from.toISOString(), to: to.toISOString(), ...(demoId && { id: demoId }) })}`);
+/** `kind` is 'early' or 'again'. */
+export const tryDemo = (demoId, kind) => request('POST', `/demo/${id(demoId)}/${kind}`);
 export const getDemo = (demoId) => request('GET', `/demo/${id(demoId)}`);
 export const approveDemo = (demoId) => request('POST', `/demo/${id(demoId)}/approve`);

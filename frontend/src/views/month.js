@@ -23,8 +23,15 @@ const chip = (payment, selectedId, inList = false) => html`<button type="button"
   ${statusIcon(payment)}<span class="chip-name">${payment.name}</span> <span class="chip-amount">${showAmount(payment.amount)}<span class="chip-unit"> ${payment.asset}</span></span>
   <span class="chip-time">${shortTime(payment.dueAt)}</span>${inList ? html`<span class="chip-status">${statusLine(payment)}</span>` : html`<span class="sr-only">${statusLine(payment)}</span>`}</button>`;
 
-/** The month. A day is one large button for a new payment, and its payments sit on top of it. */
-export function month({ date, payments, selectedId, newDay }) {
+/** What fits in one day. `firstId` is always among them. */
+function fitting(due, firstId) {
+  if (due.length <= SHOWN) return due;
+  const first = due.find((p) => p.id === firstId);
+  return first ? [first, ...due.filter((p) => p !== first)].slice(0, SHOWN - 1).toSorted(byTime) : due.slice(0, SHOWN - 1);
+}
+
+/** The month. A day is one large button for a new payment, unless `canAdd` is false, and its payments sit on top of it. */
+export function month({ date, payments, selectedId, newDay, firstId, path = '/calendar', canAdd = true }) {
   const range = monthRange(date);
   const days = daysBetween(range);
   const inMonth = (day) => day.getMonth() === new Date(date).getMonth();
@@ -32,14 +39,14 @@ export function month({ date, payments, selectedId, newDay }) {
     <div class="month-head" aria-hidden="true">${days.slice(0, 7).map((day) => html`<span>${shortWeekday(day)}</span>`)}</div>
     <ol class="month-days">${days.map((day) => {
       const due = payments.filter((p) => isSameDay(p.dueAt, day)).toSorted(byTime);
-      const shown = due.length > SHOWN ? due.slice(0, SHOWN - 1) : due;
+      const shown = fitting(due, firstId);
       const key = dateKey(day);
       const past = day < startOfToday();
       const number = html`<time datetime="${key}">${dayNumber(day)}${day.getDate() === 1 && html` <span>${monthName(day)}</span>`}</time>`;
       return html`<li class="date${!inMonth(day) && ' date-other'}${past && ' date-past'}${isSameDay(day, Date.now()) && ' date-today'}${key === newDay && ' date-new'}">
-        ${past ? number : html`<button type="button" class="date-add" data-action="new" data-day="${key}" data-key="new-${key}" aria-label="New payment on ${longDate(day)}">${number}${plus}</button>`}
+        ${past || !canAdd ? number : html`<button type="button" class="date-add" data-action="new" data-day="${key}" data-key="new-${key}" aria-label="New payment on ${longDate(day)}">${number}${plus}</button>`}
         ${due.length > 0 && html`<ul aria-label="${longDate(day)}">${shown.map((p) => html`<li>${chip(p, selectedId)}</li>`)}
-          ${due.length > shown.length && html`<li><a class="more-link" href="/calendar?view=week&date=${key}">${due.length - shown.length} more</a></li>`}</ul>`}</li>`;
+          ${due.length > shown.length && html`<li><a class="more-link" href="${path}?view=week&date=${key}">${due.length - shown.length} more</a></li>`}</ul>`}</li>`;
     })}</ol></div>`;
 }
 
@@ -54,12 +61,12 @@ export function agenda({ date, payments, selectedId }) {
 }
 
 /** The small month in the side panel. It moves on its own, and pressing a day shows its week. */
-export function smallMonth({ date, shown }) {
+export function smallMonth({ date, shown, path = '/calendar' }) {
   const days = daysBetween(monthRange(date));
   const isShown = (day) => day >= shown.from && day < shown.to;
   return html`<div class="small-head"><h2>${monthTitle(date)}</h2>
       <button type="button" class="step-link" data-action="small" data-by="-1" data-key="small-back" aria-label="Earlier month">${back}</button>
       <button type="button" class="step-link" data-action="small" data-by="1" data-key="small-next" aria-label="Later month">${forward}</button></div>
     <div class="small-days"><div aria-hidden="true">${days.slice(0, 7).map((day) => html`<span>${shortWeekday(day)[0]}</span>`)}</div>
-      ${days.map((day) => html`<a href="/calendar?view=week&date=${dateKey(day)}" class="${day.getMonth() !== new Date(date).getMonth() && 'small-other'}${isSameDay(day, Date.now()) && ' small-today'}${isShown(day) && ' small-shown'}" aria-label="Week of ${longDate(day)}">${dayNumber(day)}</a>`)}</div>`;
+      ${days.map((day) => html`<a href="${path}?view=week&date=${dateKey(day)}" class="${day.getMonth() !== new Date(date).getMonth() && 'small-other'}${isSameDay(day, Date.now()) && ' small-today'}${isShown(day) && ' small-shown'}" aria-label="Week of ${longDate(day)}">${dayNumber(day)}</a>`)}</div>`;
 }

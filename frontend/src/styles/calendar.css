@@ -103,7 +103,7 @@
 .countdown { font: 600 var(--large)/1.25 var(--font); font-variant-numeric: tabular-nums; }
 
 @media (min-width: 860px) {
-  .workspace:not(.workspace-demo) .panel {
+  .workspace .panel {
     position: absolute; z-index: 3; width: 380px; box-shadow: var(--float);
     transition: opacity 160ms var(--ease-out), transform 220ms var(--ease-out);
   }
@@ -112,7 +112,7 @@
   /* On a phone the calendar uses the whole width, and the open payment takes its place */
   .window { --gutter: 16px; margin-inline: -16px; border: 0; border-radius: 0; }
   .window:has(.workspace-open) .toolbar, .window:has(.workspace-open) .above, .workspace-open .workspace-week, .window:has(.workspace-open) + .below { display: none; }
-  .workspace:not(.workspace-demo) .panel { padding: 24px var(--gutter); border-radius: 0; transition: opacity 160ms var(--ease-out), transform 220ms var(--ease-out); }
+  .workspace .panel { padding: 24px var(--gutter); border-radius: 0; transition: opacity 160ms var(--ease-out), transform 220ms var(--ease-out); }
   .toolbar { min-height: 0; }
 }
 @starting-style {
@@ -148,11 +148,6 @@
   .day { display: none; }
   .day-shown { display: block; grid-column: 2; }
   .day-empty { display: block; position: absolute; top: 76px; left: 12px; padding: 4px 8px; background: var(--page); color: var(--muted); }
-
-  .workspace-demo .day-picker { display: none; }
-  .workspace-demo .week-head { display: grid; grid-template-columns: var(--margin) minmax(0, 1fr); }
-  .workspace-demo .week-head div { display: none; }
-  .workspace-demo .week-head .head-shown { display: block; grid-column: 2; justify-self: start; }
 }
 
 /* Motion only shows a change. The old colour slides off and shows the new one. */
@@ -162,6 +157,6 @@
   .block-filling .tick { animation: draw 180ms var(--ease-out) 120ms both; }
   .block-landed::after { background: var(--approved); animation-duration: 400ms; }
 }
-@media (prefers-reduced-motion: reduce) { .workspace:not(.workspace-demo) .panel { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .workspace .panel { transition: none; } }
 @keyframes uncover { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
 @keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }

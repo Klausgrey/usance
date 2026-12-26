@@ -1,185 +1,360 @@
+import '../styles/schedule.css';
 import '../styles/demo.css';
 import { api, isSample } from '../api/index.js';
 import { CHECKING, problemText, reasonText, statusWord } from '../lib/copy.js';
-import { MINUTE, dateKey, startOfWeek, time } from '../lib/dates.js';
+import { addMonths, dateKey, startOfMonth, time } from '../lib/dates.js';
 import { announce, onActions, repeat, whileBusy } from '../lib/dom.js';
-import { calm, scatter, spring } from '../lib/motion.js';
 import { html, paint } from '../lib/html.js';
 import { explorerUrl } from '../lib/links.js';
-import { calendar, rangeAround } from './calendar.js';
-import { cross, tick } from './icons.js';
-import { details, goesOut, money, promise, proof } from './panel.js';
+import { isAmount, remaining, showAmount, toUnits } from '../lib/money.js';
+import { calm, scatter, spring } from '../lib/motion.js';
+import { calendar } from './calendar.js';
+import { cross, plus, tick } from './icons.js';
+import { agenda, month, smallMonth } from './month.js';
+import { closeButton, details, goesOut, money, proof } from './panel.js';
+import { FIELD_OF, showProblems } from './person.js';
+import { onPhone, placeBeside, readView, toolbar } from './workspace.js';
 
 const FINAL = ['paid', 'not_paid', 'missed', 'cancelled'];
 const FAILED = ['not_paid', 'missed', 'cancelled'];
-const WAIT = 2 * MINUTE; // the server makes every sample payment due two minutes after it is written
+const WAIT_MS = 20_000; // the server makes a visitor's payment due 20 seconds after they approve it
+const TRY_MS = 7000; // what an early try needs to reach Stellar before the payment is due
+const MOST = '0.5'; // the largest amount the server lets a visitor pay
 
 /** A real testnet payment that was sent before its time, and refused by the contract. */
 const REFUSED = explorerUrl('66ccdc9e2c1d63736d25d4482803c85648aeafccb9129d390654e7cdd9a2c4b9');
 
-const isLate = (p) => new Date(p.dueAt) <= Date.now();
+const link = (url, label, key) => html`<a href="${url}" target="_blank" rel="noopener" data-key="${key}">${label}</a>`;
+const seeOnStellar = (hash, label, key) => explorerUrl(hash) && html`<p>${link(explorerUrl(hash), label, key)}</p>`;
+const plainButton = (action, label, isBusy) => html`<p><button type="button" class="button button-plain" data-action="${action}" data-key="${action}" ${isBusy && html`aria-disabled="true"`}>${label}</button></p>`;
 
-/** Where the payment is: 0 approve, 1 wait, 2 the end. */
+const form = (asset) => html`${closeButton}
+  <h2 id="panel-title" tabindex="-1" data-key="panel-title">New payment</h2>
+  <form id="demo-payment" novalidate>
+    <div class="field"><label for="name">Who</label>
+      <input id="name" name="name" autocomplete="off" maxlength="40" value="Bola" aria-describedby="name-problem">
+      <p class="problem" id="name-problem"></p></div>
+    <div class="field"><label for="amount">How much</label>
+      <div class="with-unit"><input id="amount" name="amount" inputmode="decimal" autocomplete="off" maxlength="9" value="0.10" aria-describedby="amount-help amount-problem"><span>${asset}</span></div>
+      <p class="quiet" id="amount-help">Up to ${MOST}. It’s test money, from our test wallet to a second one of ours.</p>
+      <p class="problem" id="amount-problem"></p></div>
+    <button class="button">Add to calendar</button>
+    <p class="problem" id="panel-problem" role="alert"></p></form>`;
+
+const problemsOf = ({ name, amount }) => ({
+  name: name ? '' : 'Write a name.',
+  amount: isAmount(amount) && toUnits(amount) <= toUnits(MOST) ? '' : `Write an amount above zero, up to ${MOST}.`,
+});
+
+/** Where the visitor's payment is: 1 approve, 2 wait, 3 the end. Writing it was 0. */
 function position({ status }) {
-  if (status === 'planned') return 0;
-  return FINAL.includes(status) ? 2 : 1;
+  if (status === 'planned') return 1;
+  return FINAL.includes(status) ? 3 : 2;
+}
+
+/** The contract refuses to pay early. Pressing the button proves it, while there is still time to. */
+function tryEarly(payment, trying) {
+  if (payment.tries.early) return html`<p><strong>Refused.</strong> The contract said it’s too early, so no money moved.</p>
+    ${seeOnStellar(payment.tries.early, 'See the refused try on Stellar Expert', 'early-proof')}`;
+  if (trying === 'early') return plainButton('early', 'Asking the contract…', true);
+  if (payment.status === 'approved' && new Date(payment.dueAt) - Date.now() > TRY_MS) return plainButton('early', 'Try to pay it early');
+  return !isSample && html`<p class="quiet">Too close to its time to try it early now. ${link(REFUSED, 'See one we tried early', 'refused')}.</p>`;
+}
+
+function tryAgain(payment, trying) {
+  if (payment.tries.again) return html`<p><strong>Refused.</strong> The contract pays each payment once, so no more money moved.</p>
+    ${seeOnStellar(payment.tries.again, 'See the refused second try', 'again-proof')}`;
+  return trying === 'again' ? plainButton('twice', 'Asking the contract…', true) : plainButton('twice', 'Try to pay it twice');
 }
 
 /** What is happening at the current step, with the one thing to press if there is one. */
-function now(payment) {
+function now(payment, trying) {
   switch (payment.status) {
     case 'planned':
-      return html`<p>${promise(payment)}${isLate(payment) && ' Its time has come, so it goes out as soon as you approve.'}</p>
+      return html`<p>This lets the contract pay ${payment.name} ${money(payment)}, once, and not before its time. We make it due 20 seconds after you approve, so you don’t wait long.</p>
         <p><button type="button" class="button" data-action="approve" data-key="approve">Approve ${money(payment)}</button></p>`;
     case 'approved':
       return html`<p class="countdown"><span data-countdown="${payment.dueAt}">${goesOut(payment.dueAt)}</span></p>
-        <div class="wait"><i data-fill></i></div>
-        <p>There’s nothing more to do. You can leave this page and come back.</p>`;
+        <div class="wait"><i data-fill></i></div>${tryEarly(payment, trying)}`;
     case 'sending':
-      return html`<p>${payment.unsure ? CHECKING : 'It’s on its way. This takes a few seconds.'}</p>`;
-    case 'paid': {
-      const seconds = Math.round((new Date(payment.paidAt) - new Date(payment.dueAt)) / 1000);
-      const after = seconds > 0 && seconds < 60 ? ` That was ${seconds} ${seconds === 1 ? 'second' : 'seconds'} after its time.` : '';
-      return html`<p>${payment.name} received ${money(payment)} at ${time(payment.paidAt)}.${after}</p>${proof(payment, isSample)}`;
-    }
+      return html`<p>${payment.unsure ? CHECKING : 'It’s on its way. This takes a few seconds.'}</p>${(payment.tries.early || trying === 'early') && tryEarly(payment, trying)}`;
+    case 'paid':
+      return html`<p>${payment.name} received ${money(payment)} at ${time(payment.paidAt)}.</p>${proof(payment, isSample)}${tryAgain(payment, trying)}`;
     default:
-      return html`<p>${payment.status === 'cancelled' ? 'No money left the account.' : reasonText(payment.reason).replace(/^(Not paid|Missed)\. /, '')}</p>`;
+      return html`<p>${payment.status === 'cancelled' ? 'No money left the wallet.' : why(payment)}</p>`;
   }
 }
 
-/** Approve, wait, paid, one under the other. The step you are on says what to do. */
-function steps(payment) {
+/** The reasons are written for the wallet's owner. Here the wallet is ours. */
+const why = ({ reason }) => reasonText(reason?.balance ? { ...reason, balance: cut(reason.balance) } : reason).replace(/^(Not paid|Missed)\. /, '').replace('Your balance is', 'The test wallet had').replaceAll('your account', 'it');
+
+/** Write, approve, wait, paid, one under the other. The step you are on says what to do. */
+function steps(payment, trying) {
   const at = position(payment);
   const failed = FAILED.includes(payment.status);
-  const labels = ['Approve it', `Wait for ${time(payment.dueAt)}`, failed ? statusWord[payment.status] : 'Paid'];
+  const labels = ['Write it', 'Approve it', 'Wait for its time', failed ? statusWord[payment.status] : 'Paid'];
   return html`<ol class="track">${labels.map((label, i) => {
-    const isDone = (i < at && payment.status !== 'missed') || (i === 2 && at === 2 && !failed);
-    const icon = isDone ? html`${tick}<span class="sr-only">Done:</span>` : failed && i === 2 && cross;
-    return html`<li class="${isDone && 'track-done'}${failed && i === 2 && ' track-failed'}" ${i === at && html`aria-current="step"`}>
-      <span class="track-mark">${icon}</span><h3>${label}</h3>${i === at && html`<div class="track-now">${now(payment)}</div>`}</li>`;
+    const isDone = (i < at && payment.status !== 'missed') || (i === 3 && at === 3 && !failed);
+    const icon = isDone ? html`${tick}<span class="sr-only">Done:</span>` : failed && i === 3 && cross;
+    return html`<li class="${isDone && 'track-done'}${failed && i === 3 && ' track-failed'}" ${i === at && html`aria-current="step"`}>
+      <span class="track-mark">${icon}</span><h3>${label}</h3>${i === at && html`<div class="track-now">${now(payment, trying)}</div>`}
+      ${i === 2 && at === 3 && payment.tries.early && html`<div class="track-now">${seeOnStellar(payment.tries.early, 'See the refused early try', 'early-proof')}</div>`}</li>`;
   })}</ol>`;
 }
 
-const row = (title, text) => html`<div><dt>${title}</dt><dd>${text}</dd></div>`;
-
-/** What is really going on behind the wait, in the tense that fits. */
-function behind(payment) {
-  const window = `between ${time(payment.dueAt)} and ${time(payment.expiresAt)}`;
-  const whyWait = html`<section><h2>Why there is no “pay now” button</h2>
-    <p>The time is part of what you approve. Until then the contract on Stellar refuses to pay, even when our server asks.</p>
-    <p>We tried one early to test it. <a href="${REFUSED}" target="_blank" rel="noopener" data-key="refused">See the refused payment on Stellar Expert</a>. It opens in a new tab.</p></section>`;
-  if (payment.status === 'paid') return html`<section><h2>Now with your own calendar</h2>
-      <p>Connect Google and a Stellar wallet, save the people you pay, and write the next one yourself. It’s still test money.</p>
-      <p><a class="button button-plain" href="/calendar" data-key="to-calendar">Use my own calendar</a></p></section>${whyWait}`;
-  if (FINAL.includes(payment.status)) return whyWait;
-  return html`<section><h2>${payment.status === 'planned' ? 'What approving does' : 'While you wait'}</h2>
-    <dl>
-      ${row('The money', 'It stays in the wallet until the payment goes out. Approving doesn’t move it.')}
-      ${row('The contract', `It keeps the approval on Stellar: ${money(payment)}, to ${payment.name}’s address, once, ${window}.`)}
-      ${row('Our server', 'It asks the contract to pay when the time comes. It can’t change the amount or the address.')}
-    </dl></section>${whyWait}`;
+/** One of the payments that were here before the visitor. */
+function example(payment) {
+  const approval = seeOnStellar(payment.approvalHash, 'See the approval on Stellar Expert', 'approval');
+  switch (payment.status) {
+    case 'planned':
+      return html`<p>We left this one without an approval on purpose. If nobody approves it, nothing is paid and it turns to Missed.</p>`;
+    case 'approved':
+      return html`<p class="countdown"><span data-countdown="${payment.dueAt}">${goesOut(payment.dueAt)}</span></p>
+        <p>It’s already approved, so it goes out by itself when its time comes.</p>${approval}`;
+    case 'sending':
+      return html`<p>${payment.unsure ? CHECKING : 'It’s on its way. This takes a few seconds.'}</p>`;
+    case 'paid':
+      return proof(payment, isSample);
+    case 'not_paid':
+      return html`<p>${why(payment)}</p>
+        ${payment.reason?.code === 'low_balance' && html`<p>We asked for more than the wallet holds, to show this. Our server checks first, so no payment was sent.</p>`}${approval}`;
+    default:
+      return html`<p>${why(payment)}</p>`;
+  }
 }
 
-/** The judge demo: one sample payment, from calendar event to paid, with our own test wallet. */
-export async function demo(root, { params, signal, navigate }) {
-  let payment = await api.getDemo(params.id);
-  if (signal.aborted) return;
-  let landedId = null;
+/** Fees leave long numbers in an XLM balance. Two decimals are enough here, never rounded up. */
+const cut = (amount) => amount.replace(/(\.\d\d)\d+$/, '$1');
+const short = (amount) => showAmount(cut(amount));
 
-  paint(root, html`<div class="page-demo">
-    <div class="page-top"><h1>Test payment</h1>
-      <p>This sample uses our test wallet and a sample calendar event. With your own wallet, we never see your key.</p>
-    </div>
-    <div class="workspace workspace-demo"><section class="panel" aria-labelledby="panel-title"></section>
-      <div class="window workspace-week"></div><div class="bits" aria-hidden="true"></div></div>
-    <div class="behind"></div></div>`);
-  const week = root.querySelector('.workspace-week');
+const wallet = ({ balance, promised }, asset) => html`<section class="money-now"><div class="money-top"><h2>Our test wallet</h2></div>
+  <p class="balance" style="--digits: ${short(balance).length}"><strong>${short(balance)}</strong> ${asset}</p>
+  <dl><div><dt>In approved payments</dt><dd>${short(promised)}</dd></div>
+    <div><dt>Free to spend</dt><dd>${short(remaining(balance, promised))}</dd></div></dl></section>`;
+
+/**
+ * The judge demo: the same calendar as a signed in user's, full of payments from our own test wallet.
+ * A visitor writes one more, approves it, and watches it go out. Their payment's id is in the address.
+ */
+export async function demo(root, { config, params, query, signal, navigate }) {
+  const path = window.location.pathname;
+  const shown = readView(query);
+  if (!shown) return navigate(path);
+  const { asked, isWeek, range } = shown;
+  const { available, reason, asset = 'XLM' } = config.demo;
+
+  let data = await api.getDemoCalendar(range.from, range.to, params.id);
+  if (signal.aborted) return;
+  let day = dateKey(asked);
+  let small = startOfMonth(asked);
+  let openId = null;
+  let isWriting = false;
+  let trying = null; // 'early' or 'again' while the contract is being asked
+  let landedId = null;
+  let busy = false;
+
+  paint(root, html`
+    <p class="demo-note"><strong>${isSample ? 'Sample data.' : 'Real payments, test money.'}</strong> ${isSample
+      ? 'Nothing here is sent.'
+      : 'This is our own test wallet on Stellar’s test network. The names are made up, and some payments fail on purpose. With your own wallet, we never see your key.'}</p>
+    <div class="schedule workspace">
+      <div class="side">
+        ${available
+          ? html`<button type="button" class="button new-button" data-action="new" data-key="new">${plus}New payment</button>`
+          : html`<p class="demo-closed">${problemText(reason)}</p>`}
+        <div class="side-money"></div>
+        <nav class="small" aria-label="Go to a week"></nav>
+      </div>
+      <div class="window">${toolbar(shown, path)}<div class="workspace-week"></div></div>
+      <aside class="panel" aria-labelledby="panel-title" hidden></aside>
+      <div class="bits" aria-hidden="true"></div>
+    </div>`);
+  const grid = root.querySelector('.workspace-week');
   const side = root.querySelector('.panel');
+  const workspace = root.querySelector('.workspace');
+
+  const mine = () => data.payment;
+  const byKey = (key) => [...root.querySelectorAll(`[data-key="${CSS.escape(key)}"]`)].find((e) => e.getClientRects().length);
+  const blockOf = (id) => byKey(`block-${id}`) ?? byKey(`row-${id}`);
+  const opener = () => (isWriting ? byKey('new') : openId && blockOf(openId));
+  const placePanel = (stay = false) => placeBeside(side, opener(), stay);
 
   /** The wait fills with blue at the speed of the clock. It is the time that has really passed. */
   const fill = () => {
     const bar = side.querySelector('[data-fill]');
-    const left = new Date(payment.dueAt) - Date.now();
+    const left = bar && new Date(mine().dueAt) - Date.now();
     if (!bar || left <= 0) return;
-    const from = Math.max(0, 1 - left / WAIT);
+    const from = Math.max(0, 1 - left / WAIT_MS);
     if (calm()) { bar.style.transform = `scaleX(${from})`; return; }
     bar.animate([{ transform: `scaleX(${from})` }, { transform: 'scaleX(1)' }], { duration: left, fill: 'backwards' });
   };
 
-  const draw = ({ moved = false } = {}) => {
-    paint(week, calendar({
-      start: startOfWeek(payment.dueAt), payments: [payment], day: dateKey(payment.dueAt),
-      landedId, range: rangeAround(payment.dueAt),
-    }));
-    const isNew = paint(side, html`${details(payment)}${steps(payment)}
+  const panel = (payment) => {
+    const isMine = payment.id === mine()?.id;
+    return html`${closeButton}${details(payment, isMine && payment.status === 'planned' && '20 seconds after you approve')}
+      ${isMine ? steps(payment, trying) : example(payment)}
       <p class="problem" id="panel-problem" role="alert"></p>
-      ${payment.asset === 'XLM' && html`<p class="quiet">This is a local run, so it pays in test XLM instead of USDC.</p>`}
-      ${FINAL.includes(payment.status) && html`<p><button type="button" class="button button-plain" data-action="again" data-key="again">Try another payment</button></p>`}`);
-    if (isNew) fill();
-    if (isNew && moved && !calm()) {
-      side.querySelector('.track-now').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+      ${isMine && FINAL.includes(payment.status) && html`<p class="demo-next">${available && html`<button type="button" class="text-button" data-action="new" data-key="another">Write another</button>`}
+        <a href="/calendar" data-key="own">Use my own calendar</a></p>`}`;
+  };
+
+  const draw = () => {
+    const open = data.payments.find((p) => p.id === openId);
+    paint(root.querySelector('.side-money'), wallet(data, asset));
+    paint(root.querySelector('.small'), smallMonth({ date: small, shown: isWeek ? range : { from: 0, to: 0 }, path }));
+    paint(grid, isWeek
+      ? calendar({ start: range.from, payments: data.payments, day, selectedId: open?.id, landedId })
+      : html`${month({ date: asked, payments: data.payments, selectedId: open?.id, path, canAdd: false, firstId: mine()?.id })}${agenda({ date: asked, payments: data.payments, selectedId: open?.id })}`);
+    workspace.classList.toggle('workspace-open', Boolean(open || isWriting));
+    side.hidden = !open && !isWriting;
+    if (paint(side, isWriting ? form(asset) : open ? panel(open) : '')) fill();
+  };
+
+  let scrolledTo = 0;
+  /** Opens a payment, the form for a new one, or nothing. */
+  const show = ({ id = null, writing = false }) => {
+    const key = opener()?.dataset.key;
+    if ((id || writing) && !openId && !isWriting) scrolledTo = window.scrollY;
+    openId = id;
+    isWriting = writing;
+    paint(side, '');
+    draw();
+    if (!id && !writing) {
+      if (onPhone()) window.scrollTo(0, scrolledTo);
+      if (key) byKey(key)?.focus({ preventScroll: true });
+      return;
     }
-    paint(root.querySelector('.behind'), behind(payment));
+    placePanel();
+    side.querySelector(writing ? '#name' : '#panel-title').focus({ preventScroll: true });
+    if (onPhone()) window.scrollTo(0, 0);
+    else side.scrollIntoView({ block: 'nearest' });
   };
 
   /** The money has arrived: the block jumps, and squares fly out of it. */
   const land = () => {
-    const space = root.querySelector('.workspace-demo');
-    const paid = week.querySelector('.block').getBoundingClientRect();
-    const from = space.getBoundingClientRect();
-    week.querySelector('.block').animate([{ transform: 'scale(1.08)' }, { transform: 'none' }], spring(300, 14));
-    scatter(space.querySelector('.bits'), { x: paid.left - from.left + paid.width / 2, y: paid.top - from.top + 20 });
+    const block = blockOf(mine().id);
+    if (calm() || !block) return;
+    const paid = block.getBoundingClientRect();
+    const from = workspace.getBoundingClientRect();
+    block.animate([{ transform: 'scale(1.12)' }, { transform: 'none' }], spring(300, 14));
+    scatter(root.querySelector('.bits'), { x: paid.left - from.left + paid.width / 2, y: paid.top - from.top + paid.height / 2 });
   };
 
+  /** Takes in what the server says about the visitor's own payment. */
   const update = (next) => {
     if (signal.aborted) return;
-    const moved = next.status !== payment.status;
+    const moved = next.status !== mine().status;
+    data.payment = next;
+    data.payments = data.payments.map((p) => (p.id === next.id ? next : p));
     if (moved) {
       landedId = next.status === 'paid' ? next.id : null;
       announce(`${statusWord[next.status]}: ${next.name}, ${next.amount} ${next.asset}`);
     }
-    payment = next;
-    draw({ moved });
-    if (moved && next.status === 'paid' && !calm()) land();
+    draw();
+    if (moved && openId === next.id) placePanel(true);
+    if (moved && next.status === 'paid') land();
   };
 
-  const showProblem = (error) => { root.querySelector('#panel-problem').textContent = error ? problemText(error) : ''; };
-  draw();
+  const showProblem = (error) => {
+    const place = side.querySelector('#panel-problem');
+    if (place) place.textContent = error ? problemText(error) : '';
+  };
 
-  let busy = false;
+  const ask = async (kind) => {
+    const { id } = mine();
+    trying = kind;
+    showProblem(null);
+    draw();
+    let problem = null;
+    let answer = null;
+    try {
+      answer = await api.tryDemo(id, kind);
+    } catch (error) {
+      problem = error;
+    }
+    if (signal.aborted) return;
+    trying = null;
+    // The answer to an early try can come after the payment moved on, so only its proof is taken.
+    if (answer) {
+      update({ ...mine(), tries: answer.tries });
+      announce('Refused. No money moved.');
+    } else draw();
+    placePanel(true);
+    if (problem) showProblem(problem);
+  };
+
+  draw();
   onActions(root, signal, {
-    open: () => root.querySelector('#panel-title').focus(),
+    open: ({ dataset }) => show({ id: dataset.id }),
+    close: () => show({}),
+    new: () => show({ writing: true }),
+    small: ({ dataset }) => { small = addMonths(small, Number(dataset.by)); draw(); },
+    day: ({ dataset }) => { day = dataset.day; draw(); },
+    early: () => ask('early'),
+    twice: () => ask('again'),
     approve: async (button) => {
       busy = true;
       showProblem(null);
       try {
-        const next = await whileBusy(button, 'Approving…', () => api.approveDemo(payment.id));
+        const next = await whileBusy(button, 'Approving…', () => api.approveDemo(mine().id));
         update(next);
-        if (!signal.aborted) root.querySelector('#panel-title').focus();
+        if (!signal.aborted) side.querySelector('#panel-title')?.focus({ preventScroll: true });
       } catch (error) {
         showProblem(error);
       } finally {
         busy = false;
       }
     },
-    again: async (button) => {
-      showProblem(null);
-      try {
-        const next = await whileBusy(button, 'Writing the event…', () => api.startDemo());
-        if (!signal.aborted) navigate(`/demo/${next.id}`);
-      } catch (error) {
-        showProblem(error);
-      }
-    },
   });
 
-  repeat(3000, signal, async () => {
-    if (busy || (FINAL.includes(payment.status) && (payment.hash || isSample))) return;
+  const read = (element) => Object.fromEntries([...new FormData(element)].map(([key, value]) => [key, value.trim()]));
+  root.addEventListener('input', ({ target }) => {
+    if (target.form?.querySelector('[aria-invalid="true"]')) showProblems(target.form, problemsOf(read(target.form)));
+  }, { signal });
+  root.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const element = event.target;
+    const button = element.querySelector('.button');
+    if (button.getAttribute('aria-disabled') === 'true') return;
+    showProblem(null);
+    if (!showProblems(element, problemsOf(read(element)))) {
+      placePanel(true);
+      return element.querySelector('[aria-invalid="true"]').focus();
+    }
     try {
-      const next = await api.getDemo(payment.id);
-      if (!busy) update(next);
+      const made = await whileBusy(button, 'Adding…', () => api.startDemo(read(element)));
+      if (!signal.aborted) navigate(`/demo/${made.id}${isWeek ? '?view=week' : ''}`);
+    } catch (error) {
+      if (FIELD_OF[error.code]) showProblems(element, { [FIELD_OF[error.code]]: problemText(error) });
+      else showProblem(error);
+      placePanel(true);
+    }
+  }, { signal });
+
+  root.addEventListener('keydown', ({ key }) => { if (key === 'Escape' && (openId || isWriting) && !busy) show({}); }, { signal });
+  grid.addEventListener('click', ({ target }) => { if (!busy && !target.closest('button, a') && (openId || isWriting)) show({}); }, { signal });
+  window.addEventListener('resize', () => placePanel(), { signal });
+
+  // Someone new gets the form at once, beside the full calendar. A phone has room for one of them, so there the calendar comes first.
+  if (data.payments.some((p) => p.id === params.id)) show({ id: params.id });
+  else if (!params.id && !query.has('date') && !query.has('view') && available && !onPhone()) show({ writing: true });
+
+  let checks = 0;
+  repeat(1500, signal, async () => {
+    if (busy) return;
+    checks += 1;
+    try {
+      if (mine() && !FINAL.includes(mine().status)) {
+        const next = await api.getDemo(mine().id);
+        if (!busy) update({ ...next, tries: { ...next.tries, early: next.tries.early ?? mine().tries.early } });
+      } else if (checks % 8 === 0) {
+        const next = await api.getDemoCalendar(range.from, range.to, params.id);
+        if (signal.aborted || busy) return;
+        data = trying ? data : next;
+        draw();
+      }
     } catch {
-      // A missed check is harmless. The next one runs in three seconds.
+      // A missed check is harmless. The next one runs in a moment.
     }
   });
 }

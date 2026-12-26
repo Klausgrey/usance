@@ -1,18 +1,19 @@
 import '../styles/schedule.css';
 import { api, isSample } from '../api/index.js';
 import { problemText, rejectionText, statusWord } from '../lib/copy.js';
-import { addDays, addMonths, dateKey, longDate, monthTitle, startOfMonth, startOfWeek, time, weekTitle } from '../lib/dates.js';
+import { addMonths, dateKey, longDate, startOfMonth, time } from '../lib/dates.js';
 import { announce, onActions, repeat, whileBusy } from '../lib/dom.js';
 import { html, paint } from '../lib/html.js';
 import { isAmount } from '../lib/money.js';
 import { ROW, calendar } from './calendar.js';
 import { NEW, compose, firstTime, readForm, who, written } from './compose.js';
-import { back, forward, plus } from './icons.js';
-import { agenda, month, monthRange, smallMonth } from './month.js';
+import { plus } from './icons.js';
+import { agenda, month, smallMonth } from './month.js';
 import { moneyLeft } from './money.js';
 import { panel } from './panel.js';
 import { FIELD_OF, personProblems, showProblems } from './person.js';
 import { limitPanel, peoplePanel, peopleSaved, removePerson, walletPanel, walletStep } from './settings.js';
+import { onPhone, placeBeside, readView, toolbar } from './workspace.js';
 
 const rejectedTitle = ({ length }) => (length === 1 ? 'One event can’t be paid' : `${length} events can’t be paid`);
 
@@ -35,24 +36,6 @@ function rejectedEvents(rejected) {
       <p>${rejectionText(event.reason)}</p></li>`)}</ul></section>`;
 }
 
-const onPhone = () => window.matchMedia('(max-width: 859px)').matches;
-const EDGE = 12; // space kept between the open payment, its block and the window
-
-/** Puts the panel next to what opened it, on the side with room, and makes it grow from there. `stay` keeps its height on the page if it still fits. */
-function placeBeside(side, target, stay) {
-  if (!target || getComputedStyle(side).position !== 'absolute') return;
-  const area = side.parentElement.getBoundingClientRect();
-  const from = target.getBoundingClientRect();
-  const { offsetWidth: width, offsetHeight: height } = side;
-  const fitsRight = from.right + EDGE + width + EDGE <= area.right;
-  const left = fitsRight ? from.right + EDGE : Math.max(area.left + EDGE, from.left - EDGE - width);
-  const wanted = stay ? side.getBoundingClientRect().top : from.top;
-  const top = Math.max(EDGE, area.top, Math.min(wanted, window.innerHeight - height - EDGE));
-  side.style.left = `${left - area.left}px`;
-  side.style.top = `${top - area.top}px`;
-  side.style.transformOrigin = `${fitsRight ? 'left' : 'right'} ${from.top + Math.min(from.height / 2, 40) - top}px`;
-}
-
 /** The main screen: payments by month or week, a side panel, and one floating panel for a new or an open payment. */
 export async function schedule(root, { config, me: signedIn, updateMe, query, signal, navigate }) {
   let me = signedIn;
@@ -64,14 +47,9 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
     return;
   }
 
-  const asked = /^\d{4}-\d{2}-\d{2}$/.test(query.get('date')) ? new Date(`${query.get('date')}T12:00`) : new Date();
-  if (Number.isNaN(asked.getTime())) return navigate('/calendar');
-  const isWeek = query.get('view') === 'week';
-  const range = isWeek ? { from: startOfWeek(asked), to: addDays(startOfWeek(asked), 7) } : monthRange(asked);
-  const today = new Date();
-  const hasToday = isWeek ? today >= range.from && today < range.to : startOfMonth(today).getTime() === startOfMonth(asked).getTime();
-  const view = isWeek ? 'view=week&' : '';
-  const step = (by) => `/calendar?${view}date=${dateKey(isWeek ? addDays(range.from, 7 * by) : addMonths(asked, by))}`;
+  const shown = readView(query);
+  if (!shown) return navigate('/calendar');
+  const { asked, isWeek, range } = shown;
 
   let data = await api.getCalendar(range.from, range.to);
   if (signal.aborted) return;
@@ -99,19 +77,7 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
         <p class="side-account"><span>${me.email}</span> <button type="button" class="text-button" data-action="sign-out">Sign out</button></p>
       </div>
       <div class="window">
-        <div class="toolbar">
-          <h1 class="toolbar-title">${isWeek ? weekTitle(range.from) : monthTitle(asked)}</h1>
-          <nav class="week-nav" aria-label="Dates">
-            <a class="today-link" href="/calendar${isWeek && '?view=week'}" ${hasToday && html`aria-current="date"`}>Today</a>
-            <a class="step-link" href="${step(-1)}" aria-label="Earlier ${isWeek ? 'week' : 'month'}">${back}</a>
-            <a class="step-link" href="${step(1)}" aria-label="Later ${isWeek ? 'week' : 'month'}">${forward}</a>
-          </nav>
-          <button type="button" class="text-button rejected-link" data-action="rejected" hidden></button>
-          <nav class="views" aria-label="View">
-            <a href="/calendar?date=${dateKey(asked)}" ${!isWeek && html`aria-current="page"`}>Month</a>
-            <a href="/calendar?view=week&date=${dateKey(isWeek || !hasToday ? asked : today)}" ${isWeek && html`aria-current="page"`}>Week</a>
-          </nav>
-        </div>
+        ${toolbar(shown, '/calendar', html`<button type="button" class="text-button rejected-link" data-action="rejected" hidden></button>`)}
         <div class="workspace-week"></div>
       </div>
       <aside class="panel" aria-labelledby="panel-title" hidden></aside>
@@ -318,7 +284,7 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
     if (signal.aborted) return;
     announce(`${made.name}, ${made.amount} USDC is in your calendar.`);
     const due = new Date(made.dueAt);
-    if (due < range.from || due >= range.to) return navigate(`/calendar?${view}date=${dateKey(due)}&open=${made.id}`);
+    if (due < range.from || due >= range.to) return navigate(`/calendar?${isWeek ? 'view=week&' : ''}date=${dateKey(due)}&open=${made.id}`);
     data.payments.push(made);
     show({ id: made.id });
     refresh().catch(() => {});

@@ -1,9 +1,9 @@
-/* The judge demo: one payment and its steps, with the day it is written on beside it, and what is going on below. */
-.page-demo { max-width: 66rem; margin: 0 auto; }
-.workspace-demo { display: grid; grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); gap: 32px; align-items: start; }
-.workspace-demo .panel { box-shadow: var(--float); }
-.workspace-demo .window { padding: 16px 16px 0 0; }
-.workspace-demo .week-head { position: static; }
+/* The judge demo: the same calendar, with a note above it and the steps of the visitor's payment in its panel. */
+.demo-note { max-width: 90ch; margin: 8px 0 20px; }
+.demo-next > * { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 859px) { .demo-note:has(+ .workspace-open) { display: none; } }
+.demo-closed { padding: 12px 16px; border-radius: var(--radius); background: var(--failed-light); }
+.demo-next { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; padding-top: 8px; border-top: 1px solid var(--line); }
 
 /* A line runs through the steps. A finished one is ticked, and the one you are on is ringed. */
 .track li { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 12px; padding-bottom: 16px; }
@@ -20,16 +20,3 @@
 .track-now { grid-column: 2; display: grid; gap: 12px; padding-top: 4px; }
 .wait { height: 6px; overflow: hidden; border-radius: 3px; background: var(--line); }
 .wait i { display: block; height: 100%; background: var(--approved); transform-origin: left; }
-
-.behind { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 48px 64px; margin-top: 64px; }
-.behind section { display: grid; gap: 12px; align-content: start; justify-items: start; }
-.behind dl { display: grid; gap: 12px; }
-.behind dl div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 0 16px; }
-.behind dt { font-weight: 500; }
-.behind dd { max-width: 58ch; }
-
-@media (max-width: 859px) {
-  .behind { grid-template-columns: minmax(0, 1fr); }
-  .workspace-demo { grid-template-columns: minmax(0, 1fr); }
-  .behind dl div { grid-template-columns: minmax(0, 1fr); }
-}

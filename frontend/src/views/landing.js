@@ -1,7 +1,6 @@
-import { api, isSample } from '../api/index.js';
-import { problemText } from '../lib/copy.js';
+import { isSample } from '../api/index.js';
 import { hourLabel } from '../lib/dates.js';
-import { onActions, whileBusy } from '../lib/dom.js';
+import { onActions } from '../lib/dom.js';
 import { html, paint } from '../lib/html.js';
 import { go, tick } from './icons.js';
 import { more, playPictures } from './landing-more.js';
@@ -61,11 +60,10 @@ const page = html`
       <div class="hero-start">
         <p class="hero-lead"><span>Add “Pay Bola 20 USDC” to Friday at 2pm.</span> <span>Approve it once, and the money goes out around 2pm.</span></p>
         <div class="hero-actions">
-          <button type="button" class="button button-go" data-action="demo"><span data-label>Try it with test money</span>${go}</button>
+          <a class="button button-go" href="/demo"><span data-label>Try it with test money</span>${go}</a>
           <a class="land-own button button-plain" href="/calendar">Use my own calendar</a>
         </div>
-        <p class="quiet" id="demo-note"></p>
-        <p class="problem" role="alert"></p>
+        <p class="quiet">${isSample ? 'Shows the steps with sample data. Nothing is sent.' : 'Real payments on Stellar’s test network. No login and no wallet needed.'}</p>
       </div>
     </section>
     ${stage}
@@ -73,52 +71,10 @@ const page = html`
     ${more}
   </div>`;
 
-/** The words and links that depend on the server. Changed in place, so nothing on the page starts over. */
-function fill(root, { config, me }) {
-  const { available, reason, asset } = config?.demo ?? { available: true };
-  const working = isSample
-    ? 'Shows the steps with sample data for now. Nothing is sent.'
-    : `Sends 0.10 ${asset ? `test ${asset}` : 'in test money'} on Stellar’s test network. No login and no wallet needed.`;
-  root.querySelector('#demo-note').textContent = available ? working : problemText(reason);
-
-  for (const button of root.querySelectorAll('[data-action="demo"]')) {
-    if (button.dataset.busy) continue;
-    if (available) button.removeAttribute('aria-disabled');
-    else button.setAttribute('aria-disabled', 'true');
-    if (available) button.removeAttribute('aria-describedby');
-    else button.setAttribute('aria-describedby', 'demo-note');
-  }
-  for (const link of root.querySelectorAll('.land-own')) link.textContent = me ? 'Go to your calendar' : 'Use my own calendar';
-}
-
-let latest;
-
-export function landing(root, context) {
-  const { signal, navigate } = context;
-  latest = context;
-  // Until the server has answered, assume the demo is open. Starting it checks again.
+export function landing(root, { config, me, signal }) {
   paint(root, page);
-  fill(root, context);
-  const replay = playStage(root.querySelector('.stage'), signal, context.config ? 0 : 1500);
-
+  if (me) for (const link of root.querySelectorAll('.land-own')) link.textContent = 'Go to your calendar';
+  const replay = playStage(root.querySelector('.stage'), signal, config ? 0 : 1500);
   playPictures(root, signal);
-
-  onActions(root, signal, {
-    replay,
-    demo: async (button) => {
-      const problem = button.closest('section').querySelector('.problem');
-      problem.textContent = '';
-      button.dataset.busy = 'true';
-      try {
-        const demo = await whileBusy(button, 'Writing the event…', () => api.startDemo());
-        // The page may have been called again since the press, so ask the page itself if it's still here.
-        if (button.isConnected) navigate(`/demo/${demo.id}`);
-      } catch (error) {
-        problem.textContent = problemText(error);
-      } finally {
-        delete button.dataset.busy;
-        if (button.isConnected) fill(root, latest);
-      }
-    },
-  });
+  onActions(root, signal, { replay });
 }

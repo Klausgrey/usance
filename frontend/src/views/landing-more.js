@@ -99,10 +99,9 @@ export const more = html`
     <h2>Pay people on the day you agreed</h2>
     <p>For a client paying a freelancer, or a lead paying a small team, in USDC.</p>
     <div class="hero-actions">
-      <button type="button" class="button button-go" data-action="demo"><span data-label>Try it with test money</span>${go}</button>
+      <a class="button button-go" href="/demo"><span data-label>Try it with test money</span>${go}</a>
       <a class="land-own button button-plain" href="/calendar">Use my own calendar</a>
     </div>
-    <p class="problem" role="alert"></p>
   </section>`;
 
 /** Each picture plays once, when it comes into view. Without motion they are simply finished. */

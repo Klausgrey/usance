@@ -1,7 +1,7 @@
 // SAMPLE DATA. Nothing here touches Stellar or Google and no money moves.
 // It answers in the same shape as http.js so the screens can be built and checked
 // without a server. It is left out of the production build.
-import { HOUR, MINUTE, addDays } from '../lib/dates.js';
+import { HOUR, addDays } from '../lib/dates.js';
 import { fromUnits, remaining, toUnits } from '../lib/money.js';
 import { Problem } from './problem.js';
 
@@ -14,7 +14,7 @@ const PEOPLE = [
 const WALLET = 'GCP3ENLIU27CF6MKK7VJMZ7IGLPCGTWT63N2X352O3QBCNHFOZNUO2KX';
 const BALANCE = '85';
 const STORE = 'usance-sample';
-const DEMO_DELAY = 2 * MINUTE;
+const DEMO_DELAY = 20_000;
 
 const wait = (ms = 350) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const copy = (value) => structuredClone(value);
@@ -212,10 +212,27 @@ export async function cancel({ id }) {
   return copy(item);
 }
 
-export async function startDemo() {
+export async function startDemo({ name, amount }) {
   await wait();
-  const item = payment('Bola', '0.10', new Date(Date.now() + DEMO_DELAY), 'planned');
+  const item = { ...payment('Bola', amount, new Date(), 'planned'), name, tries: { early: null, again: null }, example: false, approvalHash: null };
   state.demos.push(item);
+  save();
+  return copy(item);
+}
+
+/** The first payments of the sample calendar, and the visitor's own. */
+export async function getDemoCalendar(from, to, demoId) {
+  await wait(120);
+  const inRange = (p) => new Date(p.dueAt) >= from && new Date(p.dueAt) < to;
+  const mine = demoId ? advance(find(state.demos, demoId)) : null;
+  const examples = firstState().payments.filter((p) => !p.changed && !p.unsure).map((p, i) => ({ ...p, id: `example-${i}`, tries: { early: null, again: null }, example: true, approvalHash: null }));
+  return { payment: mine, payments: [...examples, ...(mine ? [mine] : [])].filter(inRange), balance: BALANCE, promised: '30' };
+}
+
+export async function tryDemo(demoId, kind) {
+  await wait(1500);
+  const item = find(state.demos, demoId);
+  item.tries[kind] = 'sample';
   save();
   return copy(item);
 }
@@ -228,6 +245,6 @@ export async function getDemo(demoId) {
 export async function approveDemo(demoId) {
   await wait(900);
   const item = find(state.demos, demoId);
-  Object.assign(item, { status: 'approved', approvedAt: Date.now() });
+  Object.assign(item, { status: 'approved', approvedAt: Date.now(), dueAt: new Date(Date.now() + DEMO_DELAY).toISOString(), expiresAt: new Date(Date.now() + DEMO_DELAY + 2 * HOUR).toISOString() });
   return advance(item);
 }

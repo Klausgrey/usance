@@ -16,6 +16,8 @@ export function statusLine(payment) {
   const more = (text) => html`<span class="more">${text}</span>`;
   switch (payment.status) {
     case 'planned':
+      // A demo visitor can't approve our examples.
+      if (payment.example) return html`${waiting}<span class="words">${word}, not approved</span>`;
       return html`${waiting}<span class="words">${more(`${word}, `)}<strong>needs your OK</strong></span>`;
     case 'approved':
       return payment.changed
