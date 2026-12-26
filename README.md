@@ -137,22 +137,6 @@ The money goes straight from your wallet to theirs. Usance never holds it.
 The contract enforces the exact person, amount and time window (two hours), and that it's paid only once.
 **Our server enforces the weekly limit.** It catches typing mistakes and isn't a security feature.
 
-### If someone hacked our server
-
-They could:
-
-- stop payments from going out, or send an approved one at any moment inside its two hours
-- show you something false on the page, or change a saved address before you approve. Check the address in your
-  wallet before you sign
-- read and change the Payments calendars of signed in users, but no other calendar
-- spend the server's own test money
-
-They couldn't:
-
-- change the person, amount or time of a payment you already approved, or pay it twice
-- take anything else from your wallet
-- sign for you. Your key never reaches the server
-
 ## What is mocked or unfinished
 
 - Testnet only. The money has no value, and the server refuses to start on the main network.
