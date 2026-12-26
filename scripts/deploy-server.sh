@@ -24,7 +24,7 @@ mkdir "$work/app"
 git archive HEAD | tar -x -C "$work/app"
 # Built here, so a small server doesn't need the memory for it.
 (cd "$work/app/frontend" && npm ci --silent && npm run build --silent && rm -rf node_modules)
-tar -czf "$work/usance.tar.gz" -C "$work/app" backend frontend/dist deployments.json
+COPYFILE_DISABLE=1 tar --no-xattrs -czf "$work/usance.tar.gz" -C "$work/app" backend frontend/dist deployments.json
 
 echo "Sending it to $target"
 folder=$(ssh "$target" mktemp -d)
