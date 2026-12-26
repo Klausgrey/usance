@@ -2,6 +2,7 @@ import '@fontsource-variable/asap';
 import './styles/base.css';
 import './styles/calendar.css';
 import './styles/landing.css';
+import './styles/landing-more.css';
 import './styles/forms.css';
 import { api, isSample } from './api/index.js';
 import { problemText } from './lib/copy.js';

@@ -96,43 +96,6 @@ body:has(.land) { --gutter: max(clamp(16px, 4vw, 64px), calc((100vw - 1360px) / 
 .stage-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; max-width: none; margin-top: 4px; }
 .stage-note .text-button { color: var(--ink); }
 
-.land h2 { font-size: var(--head); line-height: 1.12; letter-spacing: -0.01em; }
-
-/* The same payment in words */
-.land-line { max-width: 44rem; padding-top: 112px; font-size: var(--title); line-height: 1.4; }
-.land .land-line h2 { font-size: inherit; line-height: inherit; letter-spacing: 0; }
-.land-line p { max-width: none; color: var(--muted); }
-
-/* What the approval allows, and what happened when we tried other things */
-.land-allow { display: grid; grid-template-columns: 1fr 1fr; gap: 48px clamp(32px, 6vw, 96px); align-items: start; padding-top: 112px; }
-.land-allow > div { display: grid; gap: 16px; }
-.land-terms { max-width: 26ch; margin: 8px 0; font-size: var(--title); line-height: 1.35; color: var(--muted); }
-.land-terms b { font-weight: 500; color: var(--ink); }
-.land-tries table { width: 100%; border-collapse: collapse; }
-.land-tries :is(th, td) { height: 56px; padding: 4px 16px 4px 0; text-align: left; font-weight: 400; vertical-align: middle; }
-.land-tries th { width: 6.5rem; padding-left: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.land-tries td .tick { margin-right: 8px; vertical-align: -2px; }
-.land-tries tr:not(.try-paid) .tick { color: var(--failed); }
-.land-tries td:last-child { text-align: right; }
-.land-tries a { display: inline-flex; align-items: center; min-height: 44px; }
-.try-paid { background: var(--paid); color: var(--page); }
-.try-paid :is(th, td) { height: 72px; font-weight: 500; }
-.try-paid th { border-radius: var(--radius-block) 0 0 var(--radius-block); }
-.try-paid td:last-child { border-radius: 0 var(--radius-block) var(--radius-block) 0; }
-.try-paid a { text-decoration-color: rgb(255 255 255 / 0.6); }
-.try-paid :focus-visible { outline-color: var(--page); }
-
-.land-who { display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(32px, 6vw, 96px); align-items: start; padding: 72px 0 0; }
-.land .land-who h2 { max-width: 18em; font-size: var(--title); line-height: 1.3; letter-spacing: 0; }
-.land-who > div { display: grid; gap: 24px; justify-items: start; padding-top: 4px; font-size: var(--large); line-height: 1.45; }
-.land-who .button { font-size: var(--base); }
-
-@media (max-width: 959px) {
-  .land-allow, .land-who { grid-template-columns: minmax(0, 1fr); }
-  .land :is(.land-line, .land-allow) { padding-top: 88px; }
-  .land h2 { font-size: 2.125rem; }
-}
-
 /* Phone: Wednesday to Friday, and the bar runs down the side. */
 @media (max-width: 639px) {
   .stage { --hour: 60px; --rail: 48px; padding: 0 8px; }
@@ -147,17 +110,9 @@ body:has(.land) { --gutter: max(clamp(16px, 4vw, 64px), calc((100vw - 1360px) / 
   .stage .pay strong { font-size: var(--small); }
   .sheet-hour { padding-left: 6px; font-size: 0.8125rem; }
   .hold { inset: auto 4px 4px; padding: 4px; font-size: var(--small); }
-  .land :is(.land-line, .land-allow) { padding-top: 64px; }
-  .land-line { font-size: var(--large); }
   .stage { margin-inline: calc(8px - var(--gutter)); }
   .hero-actions { display: grid; }
   .flying { white-space: normal; }
-  .land-tries tr { display: grid; grid-template-columns: 5.5rem 1fr; padding: 8px 0; }
-  .land-tries :is(th, td), .try-paid :is(th, td) { height: auto; padding: 4px 8px 4px 0; border-radius: 0; }
-  .land-tries th { width: auto; padding-left: 12px; }
-  .land-tries td:last-child { grid-column: 2; padding-block: 0; text-align: left; }
-  .land-tries td:last-child:empty { display: none; }
-  .try-paid { border-radius: var(--radius-block); }
 }
 
 @media (prefers-reduced-motion: reduce) {

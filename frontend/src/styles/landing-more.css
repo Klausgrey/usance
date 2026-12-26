@@ -1,0 +1,116 @@
+/* Landing, under the example week */
+.land > section:not(.hero, .closing) { padding-top: 128px; }
+.land h2 { font-size: var(--head); line-height: 1.12; letter-spacing: -0.01em; }
+
+/* The steps. After Feature UI Row, 21st.dev/@sajad */
+.steps { display: grid; gap: 48px; }
+.steps ol { display: grid; gap: 24px; margin: 0; padding: 0; list-style: none; }
+.step { display: grid; grid-template-columns: 5fr 7fr; align-items: center; gap: 24px clamp(32px, 6vw, 96px); }
+.step:nth-child(even) { grid-template-columns: 7fr 5fr; }
+.step:nth-child(even) .step-picture { order: -1; }
+.step-words { display: grid; gap: 12px; }
+.step h3 { font-size: var(--title); font-weight: 500; line-height: 1.2; }
+.step-words p { max-width: 36ch; font-size: var(--large); line-height: 1.45; color: var(--muted); }
+.step-picture { display: grid; place-items: center; min-height: 380px; padding: 24px; border-radius: var(--radius); }
+.step-planned .step-picture { background: var(--planned-light); }
+.step-approved .step-picture { background: var(--approved-light); }
+.step-paid .step-picture { background: var(--paid-light); }
+.card { width: min(100%, 420px); padding: 20px 24px; border-radius: 10px; background: var(--page); box-shadow: var(--float); }
+.card > strong { font-size: var(--large); font-weight: 600; }
+.card dl { display: grid; gap: 12px; margin: 16px 0 4px; }
+.card dl > div { display: flex; justify-content: space-between; gap: 16px; }
+.card dt { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.card dd { margin: 0; text-align: right; }
+.card i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--approved); color: var(--page); }
+.card i .tick { width: 14px; height: 14px; }
+.route { display: flex; gap: 2px; height: 48px; margin-top: 16px; }
+.route span { display: flex; flex: 1; align-items: center; gap: 6px; padding: 0 12px; border-radius: var(--radius-block); font-weight: 500; }
+.route .look-approved { flex: 2.2; background: var(--approved); color: var(--page); }
+.route .look-paid { background: var(--paid); color: var(--page); }
+.card-route p { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; font-size: var(--small); color: var(--muted); }
+
+/* The two hours. After Time Window, 21st.dev/@ham7a311 */
+.allow { display: grid; gap: 40px; }
+.allow-words { display: grid; grid-template-columns: 5fr 7fr; gap: 16px clamp(32px, 6vw, 96px); align-items: end; }
+.allow-words p { max-width: 44ch; font-size: var(--large); line-height: 1.45; color: var(--muted); }
+.slotted { --hour: 25%; padding: 24px 32px 28px; border-radius: var(--radius); background: var(--page); box-shadow: var(--float); }
+.slotted-title { max-width: none; }
+.slotted-title strong { margin-right: 8px; font-size: var(--large); font-weight: 600; }
+.slotted-title span { color: var(--muted); }
+.slotted-hours { display: grid; grid-template-columns: repeat(4, 1fr) 0; margin-top: 24px; font-size: var(--small); color: var(--muted); white-space: nowrap; }
+.slotted-hours span:last-child { justify-self: end; }
+.slotted-track { position: relative; height: 172px; margin: 8px 0 0; padding: 0; list-style: none; }
+.slotted-track::before { content: ''; position: absolute; inset: 0 0 auto; height: 72px; border-radius: var(--radius-block); background: repeating-linear-gradient(to right, var(--edge-soft) 0 1px, transparent 1px var(--hour)) var(--quiet); }
+.slotted-window { position: absolute; top: -4px; left: var(--hour); width: calc(var(--hour) * 2); height: 80px; border: 2px solid var(--ink); border-radius: 10px; background: var(--page); }
+.slotted-now { position: absolute; inset: -4px 0 auto; height: 80px; opacity: 0; }
+.slotted-now::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--ink); }
+.try { position: absolute; top: 0; left: calc(var(--at) * var(--hour)); display: grid; justify-items: start; }
+.try-mark { display: grid; place-items: center; width: 40px; height: 40px; margin: 16px 0 28px 8px; border-radius: var(--radius-block); background: var(--failed); color: var(--page); }
+.try-mark .tick { width: 20px; height: 20px; }
+.try-paid .try-mark { background: var(--paid); }
+.try > :not(.try-mark) { margin-left: 8px; }
+.try-time { font-weight: 600; line-height: 1.3; }
+.try-what { font-size: var(--small); line-height: 1.4; }
+.try a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--small); }
+
+/* Answers. After Two-Column FAQ, 21st.dev/@ln-dev7 */
+.answers { display: grid; grid-template-columns: 5fr 7fr; gap: 24px clamp(32px, 6vw, 96px); align-items: start; }
+.answers details { border-bottom: 1px solid var(--line); }
+.answers summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; font-size: var(--large); font-weight: 500; line-height: 1.3; cursor: pointer; list-style: none; }
+.answers summary::-webkit-details-marker { display: none; }
+.answers .chevron { flex: none; transition: transform 200ms var(--ease-out); }
+.answers [open] .chevron { transform: rotate(180deg); }
+.answers details p { max-width: 58ch; padding: 0 32px 20px 0; color: var(--muted); }
+
+/* The same way in as the first screen. After Call to Action, 21st.dev/@felipemenezes098 */
+.land > .closing { display: grid; justify-items: center; gap: 12px; margin-top: 128px; padding: 72px 24px; border-radius: var(--radius); background: var(--planned); text-align: center; }
+.closing p { font-size: var(--large); line-height: 1.4; }
+.closing .button-plain { box-shadow: none; }
+.closing .button { font-size: var(--base); }
+.closing .problem { color: var(--ink); font-size: var(--base); }
+
+/* Played once, when seen */
+.card, .card i, .route span, .try, .slotted-window { transition: opacity 360ms var(--ease-out), transform 560ms var(--ease-out), clip-path 700ms var(--ease-in-out); }
+.is-waiting .card { opacity: 0; transform: translateY(16px); }
+.card i { transition-delay: calc(420ms + var(--i) * 240ms); }
+.is-waiting .card i { opacity: 0; transform: scale(0.6); }
+.route span { clip-path: inset(0); transition-delay: 300ms; }
+.route span:last-child { transition-delay: 1000ms; }
+.is-waiting .route span { clip-path: inset(0 100% 0 0); }
+.is-waiting .slotted-window { opacity: 0; transform: scaleX(0.94); }
+.try { transition-delay: calc(500ms + var(--at) * 600ms); }
+.is-waiting .try { opacity: 0; transform: translateY(8px); }
+.slotted:not(.is-waiting) .slotted-now { animation: hours 2400ms 500ms linear; }
+@keyframes hours { 0% { opacity: 1; transform: none; } 92% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }
+.is-waiting *, .is-waiting { transition: none !important; }
+
+@media (max-width: 959px) {
+  .land > section:not(.hero, .closing) { padding-top: 96px; }
+  .land h2 { font-size: 2.125rem; }
+  .land > .closing { margin-top: 96px; padding-block: 56px; }
+  .allow-words, .answers { grid-template-columns: minmax(0, 1fr); }
+  .step { gap: 24px 32px; }
+  .step-picture { padding: 16px; }
+
+  /* The day runs downwards, and the window goes around its two tries */
+  .slotted { padding: 20px; }
+  .slotted-hours, .slotted-track::before, .slotted-now { display: none; }
+  .slotted-track { display: grid; gap: 8px; height: auto; margin-top: 16px; }
+  .slotted-window { position: static; grid-area: 2 / 1 / 4 / 2; width: auto; height: auto; }
+  .try { position: static; grid-column: 1; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; padding: 12px; }
+  .try:nth-child(3) { grid-row: 1; } .try:nth-child(4) { grid-row: 2; } .try:nth-child(5) { grid-row: 3; } .try:nth-child(6) { grid-row: 4; }
+  .try-mark { grid-row: 1 / 4; align-self: start; margin: 0; }
+  .try > :not(.try-mark) { grid-column: 2; margin-left: 0; }
+}
+@media (max-width: 639px) {
+  .land > section:not(.hero, .closing) { padding-top: 72px; }
+  .steps { gap: 32px; }
+  .steps ol { gap: 48px; }
+  .step, .step:nth-child(even) { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .step:nth-child(even) .step-picture { order: 0; }
+  .step-picture { min-height: 260px; }
+  .slotted-title strong, .slotted-title span { display: block; }
+  .land > .closing { margin: 72px calc(8px - var(--gutter)) 0; padding: 48px 16px; }
+  .closing .hero-actions { width: 100%; max-width: 340px; }
+}
+@media (prefers-reduced-motion: reduce) { .slotted-now { animation: none !important; } }

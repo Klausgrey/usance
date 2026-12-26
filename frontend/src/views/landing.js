@@ -3,8 +3,8 @@ import { problemText } from '../lib/copy.js';
 import { hourLabel } from '../lib/dates.js';
 import { onActions, whileBusy } from '../lib/dom.js';
 import { html, paint } from '../lib/html.js';
-import { explorerUrl } from '../lib/links.js';
-import { cross, go, tick } from './icons.js';
+import { go, tick } from './icons.js';
+import { more, playPictures } from './landing-more.js';
 import { playStage } from './landing-motion.js';
 
 const DAYS = [['Mon', 21], ['Tue', 22], ['Wed', 23], ['Thu', 24], ['Fri', 25]];
@@ -54,13 +54,6 @@ const stage = html`
   </div>
   <p class="stage-note quiet">An example week with made-up people. Nothing is sent. <button type="button" class="text-button" data-action="replay" data-key="replay">Play it again</button></p>`;
 
-const proof = {
-  paid: 'bba4f9a479226691fcd38c9319e1d74fec7b08bbe4e088c16050599cc8d64d8e',
-  early: '66ccdc9e2c1d63736d25d4482803c85648aeafccb9129d390654e7cdd9a2c4b9',
-  again: '0f82819989fb8acd966659613010a2cf6fdfc45c120500b72f3813d104dca52d',
-};
-const proofLink = (hash, label) => html`<a href="${explorerUrl(hash)}" target="_blank" rel="noopener">${label}<span class="sr-only"> (opens in a new tab)</span></a>`;
-
 const page = html`
   <div class="land">
     <section class="hero">
@@ -72,43 +65,12 @@ const page = html`
           <a class="land-own button button-plain" href="/calendar">Use my own calendar</a>
         </div>
         <p class="quiet" id="demo-note"></p>
-        <p class="problem" id="demo-problem" role="alert"></p>
+        <p class="problem" role="alert"></p>
       </div>
     </section>
     ${stage}
 
-    <section class="land-line">
-      <h2>One payment, from Thursday to Friday</h2>
-      <p>You write it on Thursday and approve it once with your own Stellar wallet. Usance never holds your key. Close the page after that, or cancel with the same wallet any time before Friday at 2pm. Then Bola gets 20 USDC, and you get a link anyone can check.</p>
-    </section>
-
-    <section class="land-allow">
-      <div>
-        <h2>Your approval covers this payment only</h2>
-        <p class="land-terms">Pay <b>Bola</b> <b>20 USDC</b> on <b>Friday between 2:00 and 4:00&nbsp;pm</b>, <b>once</b>.</p>
-        <p>The contract on Stellar checks every part of that. A different person or a different amount is refused, because you never approved it.</p>
-      </div>
-      <div class="land-tries">
-        <table>
-          <caption class="sr-only">What happens to four attempts to send this payment</caption>
-          <tbody>
-            <tr><th scope="row">1:30 pm</th><td>${cross}Too early, refused</td><td>${proofLink(proof.early, 'See the early attempt')}</td></tr>
-            <tr class="try-paid"><th scope="row">2:00 pm</th><td>${tick}Bola gets 20 USDC</td><td>${proofLink(proof.paid, 'See the payment')}</td></tr>
-            <tr><th scope="row">3:00 pm</th><td>${cross}A second time, refused</td><td>${proofLink(proof.again, 'See the second attempt')}</td></tr>
-            <tr><th scope="row">4:30 pm</th><td>${cross}Too late, refused</td><td></td></tr>
-          </tbody>
-        </table>
-        <p class="quiet">The links open real attempts on Stellar’s test network. We made them with 0.10 USDC, at other times of day.</p>
-      </div>
-    </section>
-
-    <section class="land-who">
-      <h2>For people who pay others in USDC on agreed dates</h2>
-      <div>
-        <p>A client paying a freelancer, say, or a lead paying a small team. The person you pay doesn’t need Usance. They only need a Stellar wallet that can hold USDC.</p>
-        <a class="land-first button" href="/calendar">Use my own calendar</a>
-      </div>
-    </section>
+    ${more}
   </div>`;
 
 /** The words and links that depend on the server. Changed in place, so nothing on the page starts over. */
@@ -119,14 +81,14 @@ function fill(root, { config, me }) {
     : `Sends 0.10 ${asset ? `test ${asset}` : 'in test money'} on Stellar’s test network. No login and no wallet needed.`;
   root.querySelector('#demo-note').textContent = available ? working : problemText(reason);
 
-  const button = root.querySelector('[data-action="demo"]');
-  if (!button.dataset.busy) {
+  for (const button of root.querySelectorAll('[data-action="demo"]')) {
+    if (button.dataset.busy) continue;
     if (available) button.removeAttribute('aria-disabled');
     else button.setAttribute('aria-disabled', 'true');
     if (available) button.removeAttribute('aria-describedby');
     else button.setAttribute('aria-describedby', 'demo-note');
   }
-  for (const link of root.querySelectorAll('.land-own, .land-first')) link.textContent = me ? 'Go to your calendar' : 'Use my own calendar';
+  for (const link of root.querySelectorAll('.land-own')) link.textContent = me ? 'Go to your calendar' : 'Use my own calendar';
 }
 
 let latest;
@@ -139,10 +101,12 @@ export function landing(root, context) {
   fill(root, context);
   const replay = playStage(root.querySelector('.stage'), signal, context.config ? 0 : 1500);
 
+  playPictures(root, signal);
+
   onActions(root, signal, {
     replay,
     demo: async (button) => {
-      const problem = root.querySelector('#demo-problem');
+      const problem = button.closest('section').querySelector('.problem');
       problem.textContent = '';
       button.dataset.busy = 'true';
       try {

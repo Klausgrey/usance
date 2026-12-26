@@ -49,6 +49,18 @@ Follows two heroes from 21st.dev, in our own type, colours and shapes:
 - Agency Hero Section (21st.dev/@shadcnspace/components/hero-01): the button with an arrow that crosses it on
   hover. Theirs is a pill with a circle. Ours is our button with a white block, like a payment in a calendar.
 
+## Rest of the landing page
+
+The order follows 21st.dev's guide to landing page sections (21st.dev/blog/landing-page-sections): first screen,
+demo, how it works, proof, questions, and the same button again. No logos, reviews, prices or numbers, because we
+have no real ones. Each section follows a real component:
+- Steps: Feature UI Row (21st.dev/@sajad/components/feature-ui-row). Words beside a small picture of the product
+  on a tint of the state it shows. Ticks and the bar arrive once, as theirs do.
+- Approval: Time Window (21st.dev/@ham7a311/components/time-window). An outlined two hours on a strip of the day,
+  with our four real tries on it. On a phone the day runs downwards.
+- Questions: Two-Column FAQ (21st.dev/@ln-dev7/components/faqs-02). Thin lines between questions are allowed here.
+- Closing: Call to Action (21st.dev/@felipemenezes098/components/cta-01), on the yellow that means "needs your OK".
+
 ## Payment and test payment
 Layouts follow real components, in our own font, colours and shapes:
 - Open payment: white, with the state in a small coloured circle. No block of colour behind the title.
