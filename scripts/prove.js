@@ -6,10 +6,11 @@
 //   cd backend && npm run prove:contract -- USDC    (run DEMO_ASSET=USDC npm run keys first, and give the demo wallet test USDC)
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { BASE_FEE, Keypair } from '../backend/src/stellar/sdk.js';
-import { build, ensureFunded, explorerUrl, requireTestnet, run, server, submit } from '../backend/src/stellar/network.js';
+import { Keypair } from '../backend/src/stellar/sdk.js';
+import { build, ensureFunded, explorerUrl, requireTestnet, run, server } from '../backend/src/stellar/network.js';
+import { refusalFrom } from '../backend/src/stellar/errors.js';
 import { loadKeys } from '../backend/src/keys.js';
-import { cancelOperation, executeOperation, getOperation, scheduleOperation, tokenBalance } from '../backend/src/stellar/usance.js';
+import { cancelOperation, executeOperation, scheduleOperation, sendRefused, tokenBalance } from '../backend/src/stellar/usance.js';
 
 const name = process.argv[2] ?? 'XLM';
 const { contracts } = JSON.parse(await readFile(new URL('../deployments.json', import.meta.url)));
@@ -41,31 +42,16 @@ async function schedule(payments) {
   return { ...outcome, fee: outcome.result.resultXdr.feeCharged };
 }
 
-/** The error number a dry run answers with, or null if it would work. */
-async function refusalCode(payment) {
-  const dryRun = await server.simulateTransaction(await build(helper.publicKey(), executeOperation(contract.id, payment.id)));
-  return dryRun.error?.match(/Error\(Contract, #(\d+)\)/)?.[1] ?? null;
-}
-
-/**
- * A dry run catches a refusal, so normally nothing is sent. To leave public proof we send it
- * anyway, borrowing the storage list from `get`, which reads the same record.
- */
-async function sendRefused(payment) {
-  const source = helper.publicKey();
-  const read = await server.simulateTransaction(await build(source, getOperation(contract.id, payment.id)), { cpuInstructions: 5_000_000 });
-  const fee = (BigInt(read.minResourceFee) + 1_000_000n + BigInt(BASE_FEE)).toString();
-  const transaction = await build(source, executeOperation(contract.id, payment.id), { sorobanData: read.transactionData.build(), fee });
-  transaction.sign(helper);
-  return submit(transaction);
+/** Why a dry run is refused, or null if it would work. */
+async function refusal(payment) {
+  return refusalFrom(await server.simulateTransaction(await build(helper.publicKey(), executeOperation(contract.id, payment.id))));
 }
 
 async function showRefused(label, payment, expected) {
-  const code = await refusalCode(payment);
-  if (code !== expected) throw new Error(`${label}: expected error ${expected}, got ${code}`);
-  const { hash, status } = await sendRefused(payment);
+  const { code, hash, status } = await sendRefused(helper, contract.id, payment.id);
+  if (code !== expected) throw new Error(`${label}: expected ${expected}, got ${code}`);
   if (status !== 'FAILED') throw new Error(`${label}: expected FAILED, got ${status}`);
-  say(`${label}: refused with error ${code}`, hash);
+  say(`${label}: refused, ${code}`, hash);
 }
 
 /** What someone holds, read from the token contract itself. */
@@ -73,10 +59,10 @@ const balance = (key = payee) => tokenBalance(contract.token, key.publicKey(), h
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-/** Error 102 means the network clock isn't there yet, so wait a little and look again. */
+/** Too early means the network clock isn't there yet, so wait a little and look again. */
 async function waitUntilDue(payment) {
   await sleep(Math.max(0, payment.dueAt - Date.now()));
-  while (await refusalCode(payment) === '102') await sleep(2000);
+  while (await refusal(payment) === 'too_early') await sleep(2000);
 }
 
 if (await balance(payer) < AMOUNT) throw new Error(`${payer.publicKey()} has no test ${name}. Get some first.`);
@@ -86,7 +72,7 @@ const payment = newPayment(payee.publicKey(), 45_000);
 const one = await schedule([payment]);
 say(`Scheduled 1 payment, fee ${xlm(one.fee)}`, one.hash);
 
-await showRefused('Paid too early', payment, '102');
+await showRefused('Paid too early', payment, 'too_early');
 
 const before = await balance();
 await waitUntilDue(payment);
@@ -96,7 +82,7 @@ const received = await balance() - before;
 if (received !== AMOUNT) throw new Error(`The payee received ${received} units instead of ${AMOUNT}`);
 console.log(`  The payee's balance went up by exactly ${received} units (0.10)`);
 
-await showRefused('Paid a second time', payment, '101');
+await showRefused('Paid a second time', payment, 'used');
 
 const ten = Array.from({ length: 10 }, () => newPayment(payee.publicKey(), HOUR));
 const batch = await schedule(ten);
@@ -104,6 +90,6 @@ say(`Scheduled 10 payments in one signature, fee ${xlm(batch.fee)}`, batch.hash)
 
 const cancelled = await run(payer, cancelOperation(contract.id, ten[0].id));
 say('Cancelled one of them', cancelled.hash);
-await showRefused('Paid after cancelling', ten[0], '101');
+await showRefused('Paid after cancelling', ten[0], 'used');
 
 console.log('\nEverything above was confirmed by the network.');

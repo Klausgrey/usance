@@ -3,22 +3,37 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { config } from '../config.js';
 import { pool } from '../db.js';
-import { fromUnits, toUnits } from '../money.js';
+import { fromUnits, readAmount, toUnits } from '../money.js';
 import { readRange } from '../payments/range.js';
 import { buildSigned, sendSigned } from '../payments/signed.js';
-import { findPayment, insertPayment, promisedFrom, showcaseOf, toPublic } from '../payments/store.js';
+import { findPayment, insertPayment, promisedFrom, saveTry, setDue, showcaseOf, toPublic } from '../payments/store.js';
 import { Problem } from '../problem.js';
 import { contractFor } from '../stellar/contracts.js';
 import { Asset } from '../stellar/sdk.js';
 import { PASSPHRASE } from '../stellar/network.js';
-import { contractPaymentId, tokenBalance } from '../stellar/usance.js';
+import { contractPaymentId, sendRefused, tokenBalance } from '../stellar/usance.js';
+import { cleanName } from '../users/store.js';
+import { UUID } from '../uuid.js';
 import { startShowcase } from './showcase.js';
 
-const AMOUNT = toUnits('0.1');
-const DUE_IN_MS = 2 * 60_000;
+const MOST = toUnits('0.5'); // the largest amount a visitor can pay
+/** Long enough for the approval to be confirmed (about 5 seconds) and an early try to be refused (about 5 more). */
+const DUE_AFTER_MS = 20_000;
 const WINDOW_MS = 2 * 60 * 60_000;
 const VISITOR_WINDOW_MS = 10 * 60_000;
 const MIN_XLM = toUnits('5'); // keeps enough for network fees and the account's minimum balance
+
+/** Runs work one after the other, because Stellar numbers each account's transactions in order. */
+function oneAtATime() {
+  let queue = Promise.resolve();
+  return (work) => {
+    const next = queue.then(work);
+    queue = next.catch(() => {});
+    return next;
+  };
+}
+
+const windowFrom = (due) => [new Date(due), new Date(due + WINDOW_MS)];
 
 export function createDemo(keys, { onChange }) {
   const { asset, dailyCap, perVisitor } = config.demo;
@@ -27,14 +42,9 @@ export function createDemo(keys, { onChange }) {
   let balance = 0n;
   let hasMoney = false;
   let checkedAt = 0;
-  let queue = Promise.resolve();
-
-  /** One demo approval at a time, because Stellar numbers each account's transactions in order. */
-  function inOrder(work) {
-    const next = queue.then(work);
-    queue = next.catch(() => {});
-    return next;
-  }
+  const trying = new Set(); // payments with an early or a second try in progress
+  const inOrder = oneAtATime();
+  const inTurn = oneAtATime();
 
   async function checkMoney() {
     checkedAt = Date.now();
@@ -46,7 +56,7 @@ export function createDemo(keys, { onChange }) {
       tokenBalance(xlm, keys.fee.publicKey(), reader),
     ]);
     balance = token;
-    hasMoney = token >= AMOUNT * 10n && demoXlm >= MIN_XLM && feeXlm >= MIN_XLM;
+    hasMoney = token >= MOST * 10n && demoXlm >= MIN_XLM && feeXlm >= MIN_XLM;
   }
 
   /** Reading balances takes a second or two, so visitors get the last answer while it refreshes. */
@@ -84,6 +94,14 @@ export function createDemo(keys, { onChange }) {
     return row;
   }
 
+  /** A visitor's payment. Ours are left as they are, because everyone sees them. */
+  async function own(id) {
+    if (!UUID.test(id)) throw new Problem('not_found', { status: 404 }); // it can come from the query
+    const row = await find(id);
+    if (row.showcase) throw new Problem('not_found', { status: 404 });
+    return row;
+  }
+
   function write({ name, amount, dueAt, showcase }) {
     const id = randomUUID();
     return insertPayment({
@@ -103,8 +121,9 @@ export function createDemo(keys, { onChange }) {
 
   function approve(id) {
     return inOrder(async () => {
-      const row = await find(id);
+      let row = await find(id);
       if (row.status !== 'planned') return row; // a second click changes nothing
+      if (!row.showcase && !row.schedule_sent_at) row = await setDue(id, ...windowFrom(Date.now() + DUE_AFTER_MS)) ?? row;
       const transaction = await buildSigned('approve', row, { seconds: 60 });
       transaction.sign(keys.demo);
       try {
@@ -118,24 +137,25 @@ export function createDemo(keys, { onChange }) {
   /** `example` is one of ours. The approval has its own public transaction, worth showing when a payment fails. */
   const onCalendar = (row) => ({
     ...toPublic(row),
+    tries: { early: row.early_hash, again: row.again_hash },
     example: Boolean(row.showcase),
     approvalHash: ['planned', 'missed'].includes(row.status) ? null : row.schedule_hash,
   });
 
   return {
-    find,
+    get: async (id) => onCalendar(await find(id)),
     checkMoney,
 
     /** Fills the demo calendar with our own payments. Answers a function that stops it. */
     startShowcase: () => startShowcase({ payer, canPay: () => { refreshMoney(); return hasMoney; }, write, approve }),
 
     /** The demo calendar: this visitor's payment among ours. Other visitors' payments are left out. */
-    async calendar(id, asked) {
+    async calendar({ id, ...asked }) {
       const { from, to } = readRange(asked);
       refreshMoney();
-      const [own, examples, promised] = await Promise.all([find(id), showcaseOf(payer, asset, { from, to }), promisedFrom(null, payer, asset)]);
-      const rows = own.showcase || own.due_at < from || own.due_at >= to ? examples : [...examples, own];
-      return { payment: onCalendar(own), payments: rows.map(onCalendar), balance: fromUnits(balance), promised: fromUnits(promised) };
+      const [mine, examples, promised] = await Promise.all([id ? own(id) : null, showcaseOf(payer, asset, { from, to }), promisedFrom(null, payer, asset)]);
+      const rows = mine && mine.due_at >= from && mine.due_at < to ? [...examples, mine] : examples;
+      return { payment: mine && onCalendar(mine), payments: rows.map(onCalendar), balance: fromUnits(balance), promised: fromUnits(promised) };
     },
 
     async status() {
@@ -143,19 +163,42 @@ export function createDemo(keys, { onChange }) {
       return code ? { available: false, asset, reason: { code } } : { available: true, asset };
     },
 
-    async start(ip) {
+    async start(ip, { name = 'Bola', amount = '0.10' } = {}) {
+      const units = readAmount(amount);
+      if (units <= 0n || units > MOST) throw new Problem('demo_amount');
+      const payee = cleanName(name);
       const code = await closedBecause();
       if (code) throw new Problem(code, { status: 503 });
       countVisit(ip);
-      const row = await write({ name: 'Bola', amount: AMOUNT, dueAt: new Date(Date.now() + DUE_IN_MS) });
+      const row = await write({ name: payee, amount: units, dueAt: new Date() });
       onChange();
-      return row;
+      return onCalendar(row);
     },
 
-    /** Only a visitor's own payment. Ours are left as they are, because everyone sees them. */
     async approve(id) {
-      if ((await find(id)).showcase) throw new Problem('not_found', { status: 404 });
-      return approve(id);
+      await own(id);
+      return onCalendar(await approve(id));
+    },
+
+    /**
+     * Asks the contract to pay before the time (`early`) or a second time (`again`), and keeps the
+     * public refusal. Once each per payment. The one who asks is our second wallet, the one being paid.
+     */
+    async attempt(id, kind) {
+      const row = await own(id);
+      const saved = { early: row.early_hash, again: row.again_hash }[kind];
+      if (saved) return onCalendar(row);
+      if (row.status !== { early: 'approved', again: 'paid' }[kind] || trying.has(id)) throw new Problem('payment_changed', { status: 409 });
+      trying.add(id);
+      try {
+        const { code, hash, status, at } = await inTurn(() => sendRefused(keys.demoPayee, contractFor(asset).id, row.contract_payment_id));
+        // Only a refusal for the right reason is proof. One that arrived after the due time isn't.
+        if (kind === 'early' && (code !== 'too_early' || at >= row.due_at)) throw new Problem('too_late_to_try', { status: 409 });
+        if (status !== 'FAILED') throw new Problem('server', { status: 502 });
+        return onCalendar(await saveTry(id, kind, hash));
+      } finally {
+        trying.delete(id);
+      }
     },
   };
 }

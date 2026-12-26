@@ -1,7 +1,8 @@
 // The calls our contract understands, as operations ready to put in a transaction.
 import { createHash } from 'node:crypto';
-import { Address, Contract, nativeToScVal, scValToNative } from './sdk.js';
-import { build, patiently, Refused, server } from './network.js';
+import { BASE_FEE, Address, Contract, nativeToScVal, scValToNative } from './sdk.js';
+import { refusalFrom } from './errors.js';
+import { build, patiently, Refused, server, submit } from './network.js';
 
 /** How long the token permission lasts, in ledgers. One ledger is about 5 seconds, so about 170 days. */
 const PERMISSION_LEDGERS = 3_000_000;
@@ -65,4 +66,26 @@ export async function tokenBalance(token, address, reader) {
 /** True while the contract still holds this payment: not paid, not cancelled. */
 export async function isPending(contractId, id, reader) {
   return Boolean(await read(reader, getOperation(contractId, id)));
+}
+
+/**
+ * Asks the contract to pay when it shouldn't, to leave public proof that it refuses. Answers
+ * { code, hash, status, at }. A dry run catches a refusal, so normally nothing is sent. Here we send
+ * it anyway, borrowing the storage list from `get`, which only reads the record. Paying has to remove
+ * the record, so this can never move money, even if it arrives after the due time.
+ */
+export async function sendRefused(signer, contractId, id) {
+  const source = signer.publicKey();
+  const [dryRun, look] = await Promise.all([executeOperation, getOperation].map((operation) => build(source, operation(contractId, id))));
+  const [answer, read] = await Promise.all([
+    patiently(() => server.simulateTransaction(dryRun)),
+    patiently(() => server.simulateTransaction(look, { cpuInstructions: 5_000_000 })),
+  ]);
+  const code = refusalFrom(answer);
+  if (!code) return { code: null };
+  const fee = (BigInt(read.minResourceFee) + 1_000_000n + BigInt(BASE_FEE)).toString();
+  const transaction = await build(source, executeOperation(contractId, id), { sorobanData: read.transactionData.build(), fee });
+  transaction.sign(signer);
+  const { hash, status, result } = await submit(transaction);
+  return { code, hash, status, at: result.createdAt && new Date(Number(result.createdAt) * 1000) };
 }

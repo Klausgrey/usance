@@ -32,6 +32,15 @@ export const showcaseOf = (payer, asset, { from = '-infinity', to = 'infinity' }
   [payer, asset, from, to],
 );
 
+/** The demo's payment is due a few seconds after its approval, so its time is set when the visitor approves. */
+export const setDue = (id, dueAt, expiresAt) => one(
+  `UPDATE payments SET due_at = $2, expires_at = $3, updated_at = now() WHERE id = $1 AND status = 'planned' AND schedule_sent_at IS NULL RETURNING *`,
+  [id, dueAt, expiresAt],
+);
+
+const TRIES = { early: 'early_hash', again: 'again_hash' };
+export const saveTry = (id, kind, hash) => one(`UPDATE payments SET ${TRIES[kind]} = $2 WHERE id = $1 RETURNING *`, [id, hash]);
+
 /** Units already approved or paid in the week around `date`, Monday to Sunday in the user's time zone. */
 export async function usedInWeek(user, date, exceptId = null) {
   const { units } = await one(
@@ -125,7 +134,7 @@ export async function nextWorkAt() {
        WHEN status = 'sending' THEN now()
        WHEN status = 'planned' AND schedule_sent_at IS NOT NULL THEN now()
        WHEN status = 'approved' AND cancel_sent_at IS NOT NULL THEN now()
-       WHEN status = 'approved' THEN greatest(due_at + interval '5 seconds', retry_at)
+       WHEN status = 'approved' THEN greatest(due_at + interval '2 seconds', retry_at)
        ELSE expires_at END) AS at
      FROM payments WHERE status IN ('sending', 'planned') OR (status = 'approved' AND (NOT changed OR cancel_sent_at IS NOT NULL))`,
   );
@@ -140,7 +149,7 @@ export const claimDue = () => one(
   `UPDATE payments SET status = 'sending', updated_at = now()
    WHERE id = (
      SELECT id FROM payments
-     WHERE status = 'approved' AND NOT changed AND cancel_sent_at IS NULL AND due_at <= now() - interval '5 seconds'
+     WHERE status = 'approved' AND NOT changed AND cancel_sent_at IS NULL AND due_at <= now() - interval '2 seconds'
        AND (retry_at IS NULL OR retry_at <= now())
      ORDER BY due_at LIMIT 1 FOR UPDATE SKIP LOCKED
    ) RETURNING *`,

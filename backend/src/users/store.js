@@ -12,6 +12,12 @@ function cleanAddress(address) {
   return address;
 }
 
+export function cleanName(name) {
+  const clean = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ') : '';
+  if (!clean || clean.length > 40) throw new Problem('bad_name');
+  return clean;
+}
+
 /** What the page sees. docs/api.md describes it. */
 export async function describe(userId) {
   const [{ rows: [user] }, { rows: people }] = await Promise.all([
@@ -67,8 +73,7 @@ export async function saveLimit(userId, amount) {
 }
 
 export async function addPerson(userId, { name, address }) {
-  const clean = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ') : '';
-  if (!clean || clean.length > 40) throw new Problem('bad_name');
+  const clean = cleanName(name);
   try {
     await pool.query('INSERT INTO people (id, user_id, name, address) VALUES ($1, $2, $3, $4)', [randomUUID(), userId, clean, cleanAddress(address)]);
   } catch (error) {

@@ -2,14 +2,13 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { config } from '../config.js';
 import { fundWallet, prepareUsdc, submitUsdc } from '../payments/ready.js';
-import { toPublic } from '../payments/store.js';
 import { Problem } from '../problem.js';
 import { endSession, requireUser } from '../users/session.js';
+import { UUID } from '../uuid.js';
 import { googleRoutes } from './google.js';
 import { addPerson, describe, removePerson, saveLimit, saveWallet } from '../users/store.js';
 
 const PAGES = fileURLToPath(new URL('../../../frontend/dist/', import.meta.url));
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 /** The API under /api, and the built front end for everything else. */
 export function createApp({ demo, payments, signIn }) {
@@ -35,10 +34,12 @@ export function createApp({ demo, payments, signIn }) {
     res.json({ network: 'testnet', google: Boolean(signIn), demo: await demo.status() });
   });
 
-  api.post('/demo', async (req, res) => res.status(201).json(toPublic(await demo.start(req.ip))));
-  api.get('/demo/:id', async (req, res) => res.json(toPublic(await demo.find(req.params.id))));
-  api.get('/demo/:id/calendar', async (req, res) => res.json(await demo.calendar(req.params.id, req.query)));
-  api.post('/demo/:id/approve', async (req, res) => res.json(toPublic(await demo.approve(req.params.id))));
+  api.post('/demo', async (req, res) => res.status(201).json(await demo.start(req.ip, req.body)));
+  api.get('/demo/calendar', async (req, res) => res.json(await demo.calendar(req.query)));
+  api.get('/demo/:id', async (req, res) => res.json(await demo.get(req.params.id)));
+  api.post('/demo/:id/approve', async (req, res) => res.json(await demo.approve(req.params.id)));
+  api.post('/demo/:id/early', async (req, res) => res.json(await demo.attempt(req.params.id, 'early')));
+  api.post('/demo/:id/again', async (req, res) => res.json(await demo.attempt(req.params.id, 'again')));
 
   if (signIn) googleRoutes(api, signIn);
   api.post('/auth/logout', async (req, res) => {

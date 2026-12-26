@@ -46,7 +46,7 @@ export async function accountExists(address) {
   }
 }
 
-/** An unsigned transaction with one operation. */
+/** An unsigned transaction with one operation. The network drops it after `seconds`. */
 export async function build(source, operation, { seconds = 60, sorobanData, fee = BASE_FEE } = {}) {
   const account = await patiently(() => server.getAccount(source));
   const builder = new TransactionBuilder(account, { fee, networkPassphrase: PASSPHRASE })

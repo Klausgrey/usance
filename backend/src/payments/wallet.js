@@ -1,6 +1,6 @@
 // A signed in user's payments: the calendar, writing a new one, and approving or cancelling with their own wallet.
 // We build a transaction, their wallet signs it in the browser, and we send it.
-import { fromUnits, toUnits } from '../money.js';
+import { fromUnits, readAmount } from '../money.js';
 import { Problem } from '../problem.js';
 import { contractFor } from '../stellar/contracts.js';
 import { refusalFrom } from '../stellar/errors.js';
@@ -12,7 +12,6 @@ import { readRange } from './range.js';
 import { buildSigned, readSigned, sendSigned } from './signed.js';
 import { findOwnPayment, paymentsBetween, promisedFrom, setPayer, toPublic, usedInWeek } from './store.js';
 
-const EVENT_AMOUNT = /^\d{1,9}(\.\d{1,7})?$/; // the same as a title in calendar/read.js
 const SIGN_SECONDS = 300; // time to read and sign in the wallet
 
 export function createWalletPayments({ reader, sync, onChange }) {
@@ -105,7 +104,7 @@ export function createWalletPayments({ reader, sync, onChange }) {
     async add(user, { personId, amount, dueAt: at }) {
       const person = (await listPeople(user.id)).find((p) => p.id === personId);
       if (!person) throw new Problem('not_found', { status: 404 });
-      const units = typeof amount === 'string' && EVENT_AMOUNT.test(amount) ? toUnits(amount) : 0n;
+      const units = readAmount(amount);
       if (units <= 0n) throw new Problem('bad_amount');
       const dueAt = new Date(at);
       dueAt.setMilliseconds(0); // neither Google nor the contract keeps them

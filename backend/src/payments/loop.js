@@ -134,7 +134,7 @@ async function pay(row, { feeKey, sync }) {
 
 async function refuse(row, simulation, feeKey) {
   const code = refusalFrom(simulation);
-  if (code === 'too_early') return release(row.id, 5);
+  if (code === 'too_early') return release(row.id, 1);
   if (!code) {
     log(row, `dry run failed, will try again (${simulation.error.slice(0, 200)})`);
     return release(row.id, 30);
