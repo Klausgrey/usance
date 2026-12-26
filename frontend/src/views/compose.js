@@ -4,7 +4,7 @@ import { isAmount, showAmount } from '../lib/money.js';
 import { closeButton } from './panel.js';
 import { personFields, personProblems } from './person.js';
 
-export const NEW = 'new'; // "Someone new" in the list of people
+export const NEW = 'new'; // stands for a person who isn't saved yet
 
 /** A sensible first time: two in the afternoon, or the next full hour if that has gone. */
 export function firstTime(day, hour) {
@@ -18,14 +18,18 @@ export function firstTime(day, hour) {
 
 const clock = (date) => `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 
-/** Who to pay: someone saved, or a new person written right here. It has its own slot, so saving them keeps the rest of the form. */
+/** Who to pay: someone saved, or a new person written right here. It has its own slot, so changing it keeps the rest of the form. */
 export function who({ people, person }) {
-  if (!people.length) return html`<fieldset class="who"><legend>Who</legend><input type="hidden" name="person" value="${NEW}"><div class="who-new">${personFields}</div></fieldset>`;
-  const choice = (value, label) => html`<label><input type="radio" name="person" value="${value}" aria-describedby="person-problem" ${value === person && html`checked`}><span>${label}</span></label>`;
-  return html`<fieldset class="who"><legend>Who</legend>
-    <div class="choices">${people.map((p) => choice(p.id, p.name))}${choice(NEW, 'Someone new')}</div>
-    <p class="problem" id="person-problem"></p>
-    <div class="who-new">${personFields}</div></fieldset>`;
+  const isNew = person === NEW || !people.length;
+  const other = isNew
+    ? html`<button type="button" class="text-button" data-action="saved-person" data-key="saved-person">Choose someone saved</button>`
+    : html`<button type="button" class="text-button" data-action="new-person" data-key="new-person">Add a person</button>`;
+  return html`<div class="who" role="group" aria-labelledby="who-title">
+    <div class="who-top"><span id="who-title">Who</span>${people.length > 0 && other}</div>
+    ${isNew
+      ? html`<input type="hidden" name="person" value="${NEW}"><div class="who-new">${personFields}</div>`
+      : html`<div class="choices">${people.map((p) => html`<label><input type="radio" name="person" value="${p.id}" aria-describedby="person-problem" ${p.id === person && html`checked`}><span>${p.name}</span></label>`)}</div>
+        <p class="problem" id="person-problem"></p>`}</div>`;
 }
 
 /** New payment: who, how much, when. It becomes an event in the Payments calendar. */

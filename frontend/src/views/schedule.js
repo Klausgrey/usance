@@ -6,7 +6,7 @@ import { announce, onActions, repeat, whileBusy } from '../lib/dom.js';
 import { html, paint } from '../lib/html.js';
 import { isAmount, remaining, showAmount } from '../lib/money.js';
 import { ROW, calendar } from './calendar.js';
-import { compose, firstTime, readForm, who, written } from './compose.js';
+import { NEW, compose, firstTime, readForm, who, written } from './compose.js';
 import { back, forward, plus } from './icons.js';
 import { agenda, month, monthRange, smallMonth } from './month.js';
 import { panel } from './panel.js';
@@ -160,6 +160,14 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
     if (form) paint(side.querySelector('.written'), written(readForm(form, me.people)));
   };
 
+  let chosenBefore = null; // who was picked before "Add a person" was pressed
+  const changeWho = (person, first) => {
+    paint(side.querySelector('.who-slot'), who({ people: me.people, person }));
+    preview();
+    placePanel(true);
+    side.querySelector(first).focus({ preventScroll: true });
+  };
+
   const byKey = (key) => [...root.querySelectorAll(`[data-key="${CSS.escape(key ?? '')}"]`)].find((e) => e.getClientRects().length);
   const blockOf = (id) => byKey(`block-${id}`) ?? byKey(`row-${id}`);
   const opener = () => (draft ? byKey(draft.from) : settings ? byKey(settings) : blockOf(openId));
@@ -236,6 +244,11 @@ export async function schedule(root, { config, me: signedIn, updateMe, query, si
     open: (button) => show({ id: button.dataset.id }),
     close: () => show({}),
     new: ({ dataset }) => write({ day: dataset.day, person: dataset.person, from: dataset.key }),
+    'new-person': () => {
+      chosenBefore = side.querySelector('.choices :checked')?.value ?? null;
+      changeWho(NEW, '#name');
+    },
+    'saved-person': () => changeWho(chosenBefore, '.choices :checked, .choices input'),
     small: ({ dataset }) => { small = addMonths(small, Number(dataset.by)); draw(); },
     day: (button) => { day = button.dataset.day; draw(); },
     approve: act(api.approve, 'Check your wallet…'),
