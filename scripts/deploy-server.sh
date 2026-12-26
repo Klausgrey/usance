@@ -28,5 +28,5 @@ COPYFILE_DISABLE=1 tar --no-xattrs -czf "$work/usance.tar.gz" -C "$work/app" bac
 
 echo "Sending it to $target"
 folder=$(ssh "$target" mktemp -d)
-scp -q "$work/usance.tar.gz" scripts/server/install.sh "$target:$folder/"
+scp -q "$work/usance.tar.gz" scripts/server/install.sh scripts/server/run.sh "$target:$folder/"
 ssh "$target" "bash $folder/install.sh $version $domain $port; code=\$?; rm -rf $folder; exit \$code"
