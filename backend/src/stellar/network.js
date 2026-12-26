@@ -1,9 +1,9 @@
 // Everything that talks to the Stellar network. Testnet only, on purpose.
-import { BASE_FEE, Keypair, Networks, TransactionBuilder, rpc } from '@stellar/stellar-sdk';
+import { BASE_FEE, Networks, TransactionBuilder, rpc } from './sdk.js';
 
 export const PASSPHRASE = Networks.TESTNET;
 export const USDC_ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5'; // Circle's test USDC
-export const server = new rpc.Server(process.env.STELLAR_RPC_URL ?? 'https://soroban-testnet.stellar.org');
+export const server = new rpc.Server(process.env.STELLAR_RPC_URL || 'https://soroban-testnet.stellar.org');
 
 /** Stops the program if the RPC server belongs to any network except testnet. */
 export async function requireTestnet() {
@@ -14,20 +14,10 @@ export async function requireTestnet() {
 export const hashOf = (transaction) => Buffer.from(transaction.hash()).toString('hex');
 export const explorerUrl = (hash) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 
-/** Reads a secret key from the environment. */
-export function keyFrom(name) {
-  const secret = process.env[name];
-  if (!secret) throw new Error(`${name} is missing from the environment.`);
-  return Keypair.fromSecret(secret);
-}
-
 /** Friendbot gives a new account free test XLM. An account that already exists is left alone. */
 export async function ensureFunded(address) {
-  try {
-    await server.getAccount(address);
-  } catch {
-    await server.fundAddress(address);
-  }
+  const exists = await server.getAccount(address).then(() => true, () => false);
+  if (!exists) await server.fundAddress(address);
 }
 
 /** An unsigned transaction with one operation. */
@@ -40,24 +30,56 @@ export async function build(source, operation, { seconds = 60, sorobanData, fee 
   return builder.build();
 }
 
-/** Sends a signed transaction and waits for the final result. */
+/** When a transaction stops being valid. After this it can never go through. */
+export const validUntil = (transaction) => new Date(Number(transaction.timeBounds.maxTime) * 1000);
+
+/**
+ * Sends a signed transaction and waits for the final result: SUCCESS, FAILED, NOT_FOUND
+ * (not known yet) or REFUSED (the network never accepted it).
+ */
 export async function submit(transaction) {
   const hash = hashOf(transaction);
   const sent = await server.sendTransaction(transaction);
-  if (sent.status === 'ERROR') throw Object.assign(new Error(`Stellar refused transaction ${hash}`), { hash, sent });
+  if (sent.status === 'ERROR') return { hash, status: 'REFUSED', result: sent };
   const result = await server.pollTransaction(hash, { attempts: 40, sleepStrategy: () => 1000 });
   return { hash, status: result.status, result };
 }
 
 /**
- * Builds, signs, sends and waits. Throws unless the network says SUCCESS.
- * Contract calls must also be prepared, which works out their storage and fee.
+ * What became of a transaction we sent earlier: SUCCESS, FAILED, PENDING (could still go
+ * through), EXPIRED (never happened and never will) or UNKNOWN (too long ago for this RPC
+ * server to remember, so its silence proves nothing).
  */
+export async function lookUp(hash, until) {
+  const found = await server.getTransaction(hash);
+  if (found.status !== 'NOT_FOUND') return { status: found.status, result: found };
+  const deadline = new Date(until).getTime() / 1000;
+  if (Number(found.oldestLedgerCloseTime) > deadline - 600) return { status: 'UNKNOWN' };
+  return { status: Number(found.latestLedgerCloseTime) > deadline ? 'EXPIRED' : 'PENDING' };
+}
+
+/** A dry run said no. `simulation` holds the network's answer. */
+export class Refused extends Error {
+  constructor(simulation) {
+    super(simulation.error);
+    this.name = 'Refused';
+    this.simulation = simulation;
+  }
+}
+
+/** Builds a contract call and does a dry run, which also works out its storage and fee. */
+export async function prepare(source, operation, options) {
+  const built = await build(source, operation, options);
+  const simulation = await server.simulateTransaction(built);
+  if (rpc.Api.isSimulationError(simulation)) throw new Refused(simulation);
+  return rpc.assembleTransaction(built, simulation).build();
+}
+
+/** Builds, signs, sends and waits, all in one. Throws unless the network says SUCCESS. */
 export async function run(signer, operation, { isContract = true } = {}) {
-  const built = await build(signer.publicKey(), operation);
-  const prepared = isContract ? await server.prepareTransaction(built) : built;
-  prepared.sign(signer);
-  const outcome = await submit(prepared);
+  const transaction = await (isContract ? prepare : build)(signer.publicKey(), operation);
+  transaction.sign(signer);
+  const outcome = await submit(transaction);
   if (outcome.status !== 'SUCCESS') throw Object.assign(new Error(`Transaction ${outcome.hash} ended as ${outcome.status}`), outcome);
   return outcome;
 }

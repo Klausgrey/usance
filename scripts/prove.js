@@ -3,12 +3,13 @@
 // one is refused. It also measures the fee for scheduling 1 and 10 payments.
 //
 //   cd backend && npm run prove:contract
-//   cd backend && npm run prove:contract -- USDC    (needs DEMO_SECRET with test USDC)
+//   cd backend && npm run prove:contract -- USDC    (run DEMO_ASSET=USDC npm run keys first, and give the demo wallet test USDC)
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { Address, BASE_FEE, Contract, Keypair, scValToNative } from '../backend/src/stellar/sdk.js';
-import { build, ensureFunded, explorerUrl, keyFrom, requireTestnet, run, server, submit } from '../backend/src/stellar/network.js';
-import { cancelOperation, executeOperation, getOperation, scheduleOperation } from '../backend/src/stellar/usance.js';
+import { BASE_FEE, Keypair } from '../backend/src/stellar/sdk.js';
+import { build, ensureFunded, explorerUrl, requireTestnet, run, server, submit } from '../backend/src/stellar/network.js';
+import { loadKeys } from '../backend/src/keys.js';
+import { cancelOperation, executeOperation, getOperation, scheduleOperation, tokenBalance } from '../backend/src/stellar/usance.js';
 
 const name = process.argv[2] ?? 'XLM';
 const { contracts } = JSON.parse(await readFile(new URL('../deployments.json', import.meta.url)));
@@ -28,10 +29,11 @@ const xlm = (stroops) => `${(Number(stroops) / 1e7).toFixed(4)} XLM`;
 const say = (text, hash) => console.log(`${text}\n  ${explorerUrl(hash)}`);
 
 await requireTestnet();
-const payer = name === 'XLM' ? Keypair.random() : keyFrom('DEMO_SECRET');
+const keys = name === 'XLM' ? null : await loadKeys(); // new accounts have no test USDC
+const payer = keys?.demo ?? Keypair.random();
 const helper = Keypair.random(); // pays network fees, like the server will
-const payee = name === 'XLM' ? Keypair.random() : payer;
-await Promise.all([...new Set([payer, helper, payee])].map((key) => ensureFunded(key.publicKey())));
+const payee = keys?.demoPayee ?? Keypair.random();
+await Promise.all([payer, helper, payee].map((key) => ensureFunded(key.publicKey())));
 
 async function schedule(payments) {
   const { sequence } = await server.getLatestLedger();
@@ -66,12 +68,8 @@ async function showRefused(label, payment, expected) {
   say(`${label}: refused with error ${code}`, hash);
 }
 
-/** What the payee holds, read from the token contract itself. */
-async function balance() {
-  const read = new Contract(contract.token).call('balance', new Address(payee.publicKey()).toScVal());
-  const { result } = await server.simulateTransaction(await build(helper.publicKey(), read));
-  return BigInt(scValToNative(result.retval));
-}
+/** What someone holds, read from the token contract itself. */
+const balance = (key = payee) => tokenBalance(contract.token, key.publicKey(), helper.publicKey());
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
@@ -81,6 +79,7 @@ async function waitUntilDue(payment) {
   while (await refusalCode(payment) === '102') await sleep(2000);
 }
 
+if (await balance(payer) < AMOUNT) throw new Error(`${payer.publicKey()} has no test ${name}. Get some first.`);
 console.log(`Contract ${contract.id}, paying in test ${name}\n`);
 
 const payment = newPayment(payee.publicKey(), 45_000);
@@ -93,11 +92,9 @@ const before = await balance();
 await waitUntilDue(payment);
 const paid = await run(helper, executeOperation(contract.id, payment.id));
 say(`Paid on time, fee ${xlm(paid.result.resultXdr.feeCharged)}`, paid.hash);
-if (payee !== payer) {
-  const received = await balance() - before;
-  if (received !== AMOUNT) throw new Error(`The payee received ${received} units instead of ${AMOUNT}`);
-  console.log(`  The payee's balance went up by exactly ${received} units (0.10)`);
-}
+const received = await balance() - before;
+if (received !== AMOUNT) throw new Error(`The payee received ${received} units instead of ${AMOUNT}`);
+console.log(`  The payee's balance went up by exactly ${received} units (0.10)`);
 
 await showRefused('Paid a second time', payment, '101');
 
