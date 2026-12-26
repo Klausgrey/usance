@@ -24,7 +24,7 @@ function summary({ balance, limit, rejected }) {
 function rejectedEvents(rejected) {
   if (!rejected.length) return null;
   return html`<section class="rejected"><h2 id="rejected-title" tabindex="-1">${rejectedTitle(rejected)}</h2>
-    <ul>${rejected.map((event) => html`<li><div class="rejected-event"><strong>${event.title}</strong><span>${longDate(event.startsAt)}, ${time(event.startsAt)}</span></div>
+    <ul>${rejected.map((event) => html`<li><div class="rejected-event"><strong>${event.title}</strong><span>${longDate(event.startsAt)}${event.reason.code !== 'all_day' && `, ${time(event.startsAt)}`}</span></div>
       <p>${rejectionText(event.reason)}</p></li>`)}</ul></section>`;
 }
 

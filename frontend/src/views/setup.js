@@ -102,7 +102,7 @@ const ready = (name) => html`${readyBlock(`Pay ${name} 20 USDC`)}
       <a class="button button-plain" href="${calendarUrl}" target="_blank" rel="noopener" data-key="to-google">Open Google Calendar</a></p></div>`;
 
 /** Everything needed before the first payment, on one page. */
-export function setup(root, { config, me: signedIn, signal, updateMe }) {
+export function setup(root, { config, me: signedIn, signal, updateMe, query }) {
   let me = signedIn;
   let wasReady = null;
   const open = new Set(); // steps with their form showing. They stay open until saved or closed, so typing is never lost
@@ -211,6 +211,10 @@ export function setup(root, { config, me: signedIn, signal, updateMe }) {
   const isValid = (input) => check(input, checks[input.name](input.value.trim()));
 
   draw();
+  if (query.has('problem')) { // Google sign in sends people back here, with a code if it went wrong
+    problemOf('google').textContent = problemText({ code: query.get('problem') });
+    window.history.replaceState(null, '', '/setup');
+  }
   onActions(root, signal, {
     google: () => api.signIn(),
     'sign-out': async (button) => {

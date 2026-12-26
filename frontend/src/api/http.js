@@ -35,7 +35,10 @@ export async function getMe() {
   }
 }
 
-export const signIn = () => { window.location.assign('/api/auth/google'); };
+/** The time zone decides when a week starts for the weekly limit. */
+export const signIn = () => {
+  window.location.assign(`/api/auth/google?zone=${id(Intl.DateTimeFormat().resolvedOptions().timeZone)}`);
+};
 export const signOut = () => request('POST', '/auth/logout');
 
 export async function connectWallet() {
