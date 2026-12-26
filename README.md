@@ -1,12 +1,14 @@
 # Usance
 
-Write "Pay Bola 20 USDC" in your Google Calendar and approve it once with your own Stellar wallet.
-At the agreed time the money goes out, and the event changes to "Paid" with a public link.
+Write "Pay Bola 20 USDC" in your own Google Calendar and approve it once with your own Stellar wallet.
+**The money stays in your wallet until the payment is due.** Then it goes out, and the event changes to "Paid" with a public link.
+
+**[Try the live demo](https://usance.duckdns.org/demo)**, or see
+[a payment the contract refused because it was tried early](https://stellar.expert/explorer/testnet/tx/5b43c424cfbcd05c5c85d7481299daabc2226b35c4cc578d927ee1149671041e).
 
 ![The first page of Usance, with an example week where Pay Bola 20 USDC has been paid](docs/usance.png)
 
-**Try it: <https://usance.duckdns.org>**. Press **Try it with test money** to see a real testnet payment in about a minute,
-with no Google login and no wallet. Your own calendar needs both. The [steps are below](#see-a-real-payment). You can also
+The demo makes a real testnet payment in about a minute, with no Google login and no wallet. Your own calendar needs both. The [steps are below](#see-a-real-payment). You can also
 [run it on your own computer](#how-to-run).
 
 ## Who it's for
@@ -22,7 +24,7 @@ setup and no database in this repository, so **you must give the app a database 
 `postgresql://`. Any other Postgres works too.
 
 ```bash
-git clone <the address of this repository> usance
+git clone https://github.com/Klausgrey/usance.git
 cd usance/backend
 cp .env.example .env
 ```
