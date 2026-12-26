@@ -1,0 +1,16 @@
+{
+  "name": "usance-backend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "keys": "node --env-file-if-exists=.env ../scripts/keys.js",
+    "deploy:contract": "node ../scripts/deploy.js",
+    "prove:contract": "node --env-file-if-exists=.env ../scripts/prove.js"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  }
+}
