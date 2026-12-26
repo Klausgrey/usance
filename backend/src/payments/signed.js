@@ -4,7 +4,8 @@
 import { Problem } from '../problem.js';
 import { contractFor } from '../stellar/contracts.js';
 import { refusalFrom } from '../stellar/errors.js';
-import { Refused, hashOf, lookUp, prepare, server, submit, validUntil } from '../stellar/network.js';
+import { PASSPHRASE, Refused, hashOf, lookUp, prepare, server, submit, validUntil } from '../stellar/network.js';
+import { Transaction, TransactionBuilder } from '../stellar/sdk.js';
 import { cancelOperation, scheduleOperation } from '../stellar/usance.js';
 import { clearSigned, findPayment, finishSigned, markSignedSent, saveSigned } from './store.js';
 
@@ -28,6 +29,15 @@ const sentAt = { approve: 'schedule_sent_at', cancel: 'cancel_sent_at' };
 async function blocked(id, action) {
   const row = await findPayment(id);
   return new Problem(row?.[sentAt[action]] ? 'unknown_result' : 'payment_changed', { status: 409 });
+}
+
+/** What came back from the wallet, if it is a signed transaction at all. */
+export function readSigned(xdr) {
+  try {
+    const transaction = TransactionBuilder.fromXDR(xdr, PASSPHRASE);
+    if (transaction instanceof Transaction && transaction.signatures.length) return transaction;
+  } catch { /* not a transaction at all */ }
+  throw new Problem('wallet_failed');
 }
 
 /** Builds the transaction for the payer to sign, and remembers its hash. */

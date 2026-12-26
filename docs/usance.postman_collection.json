@@ -274,6 +274,57 @@
           }
         },
         {
+          "name": "Get free test XLM",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/wallet/fund",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "wallet",
+                "fund"
+              ]
+            },
+            "description": "Asks Friendbot to open your wallet on testnet, if it has no XLM yet."
+          }
+        },
+        {
+          "name": "Prepare adding USDC",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/wallet/usdc/prepare",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "wallet",
+                "usdc",
+                "prepare"
+              ]
+            },
+            "description": "The transaction that lets your wallet hold USDC. Your wallet signs it. It moves no money."
+          }
+        },
+        {
           "name": "Set the weekly limit",
           "request": {
             "method": "PUT",

@@ -4,20 +4,37 @@ import { problemText, rejectionText, statusWord } from '../lib/copy.js';
 import { addDays, addMonths, dateKey, longDate, monthTitle, startOfMonth, startOfWeek, time, weekTitle } from '../lib/dates.js';
 import { announce, onActions, repeat, whileBusy } from '../lib/dom.js';
 import { html, paint } from '../lib/html.js';
-import { remaining, showAmount } from '../lib/money.js';
+import { isAmount, remaining, showAmount } from '../lib/money.js';
 import { ROW, calendar } from './calendar.js';
-import { compose, firstTime, readForm, written } from './compose.js';
+import { compose, firstTime, readForm, who, written } from './compose.js';
 import { back, forward, plus } from './icons.js';
 import { agenda, month, monthRange, smallMonth } from './month.js';
 import { panel } from './panel.js';
+import { FIELD_OF, personProblems, showProblems } from './person.js';
+import { limitPanel, peoplePanel, peopleSaved, shortAddress, walletPanel, walletStep } from './settings.js';
 
 const rejectedTitle = ({ length }) => (length === 1 ? 'One event can’t be paid' : `${length} events can’t be paid`);
 
-/** Balance and what is left of the weekly limit. */
-function money({ balance, limit }) {
-  return html`<div><dt>Balance</dt><dd>${balance === null ? html`<a href="/setup">Connect a wallet</a>` : html`<strong>${showAmount(balance)}</strong> USDC`}</dd></div>
-    <div><dt>Left this week</dt><dd>${limit.weekly ? html`<strong>${showAmount(remaining(limit.weekly, limit.used))}</strong> of ${showAmount(limit.weekly)} USDC` : html`<a href="/setup">Set a weekly limit</a>`}</dd></div>`;
+const NEEDS = { empty: 'Get test XLM', no_usdc: 'Add USDC' };
+const change = (kind, label, about) => html`<button type="button" class="text-button" data-action="settings" data-kind="${kind}" data-key="${kind}" ${about && html`aria-label="${about}"`}>${label}</button>`;
+
+/** The wallet, what is in it, and what is left of the weekly limit. */
+function money({ wallet, balance, limit }, me) {
+  return html`<div><dt>Wallet</dt><dd>${me.wallet ? html`<span>${shortAddress(me.wallet)}</span>${change('wallet', NEEDS[wallet] ?? 'Change', NEEDS[wallet] ? '' : 'Change wallet')}` : change('wallet', 'Connect a wallet')}</dd></div>
+    ${me.wallet && html`<div><dt>Balance</dt><dd><span><strong>${showAmount(balance)}</strong> USDC</span></dd></div>`}
+    <div><dt>Left this week</dt><dd>${limit.weekly
+      ? html`<span><strong>${showAmount(remaining(limit.weekly, limit.used))}</strong> of ${showAmount(limit.weekly)} USDC</span>${change('limit', 'Change', 'Change weekly limit')}`
+      : change('limit', 'Set a weekly limit')}</dd></div>`;
 }
+
+const peopleList = (people) => people.map((p) => html`<li><button type="button" data-action="new" data-person="${p.id}" data-key="pay-${p.id}" aria-label="New payment to ${p.name}"><span>${p.name}</span>${plus}</button></li>`);
+
+/** Before signing in. Google asks for its button to be used exactly as supplied, so this is their file. */
+const signInPage = ({ config, problem }) => html`<div class="page-top page-in"><h1>Your calendar</h1>
+  ${config.google ? html`<p>Sign in with Google to start. We make a calendar called “Payments” and only read that one. Your other calendars stay private.</p>
+    <button type="button" class="google" data-action="google" data-key="google"><img src="/google-sign-in.svg" width="198" height="44" alt="Sign in with Google"></button>`
+    : html`<p>Google sign in isn’t set up on this copy of Usance. You can still <a href="/">try it with test money</a>.</p>`}
+  <p class="problem" role="alert">${problem}</p></div>`;
 
 /** Drawn as an outline, because it never became a payment. */
 function rejectedEvents(rejected) {
@@ -46,10 +63,13 @@ function placeBeside(side, target, stay) {
 }
 
 /** The main screen: payments by month or week, a side panel, and one floating panel for a new or an open payment. */
-export async function schedule(root, { me, query, signal, navigate }) {
+export async function schedule(root, { config, me: signedIn, updateMe, query, signal, navigate }) {
+  let me = signedIn;
+  const problem = query.has('problem') ? problemText({ code: query.get('problem') }) : ''; // Google sends people back with a code if it went wrong
+  if (problem) window.history.replaceState(null, '', '/calendar');
   if (!me) {
-    paint(root, html`<div class="page-top"><h1>Your calendar</h1><p>Connect Google first. Then you can write payments here or in Google Calendar.</p>
-      <p><a class="button" href="/setup">Go to setup</a></p></div>`);
+    paint(root, signInPage({ config, problem }));
+    onActions(root, signal, { google: () => api.signIn() });
     return;
   }
 
@@ -67,11 +87,13 @@ export async function schedule(root, { me, query, signal, navigate }) {
   let day = dateKey(asked);
   let small = startOfMonth(asked);
   let openId = null;
-  let draft = null; // { person, at, from } while a new payment is being written
+  let draft = null; // { day, person, at, from } while a new payment is being written
+  let settings = null; // 'people', 'wallet' or 'limit' while that panel is open
   let landedId = null;
   let busy = false;
 
   paint(root, html`
+    ${problem && html`<div class="alert"><p>${problem}</p></div>`}
     ${me.google === 'reconnect' && html`<div class="alert"><p>Google stopped sharing your calendar with Usance. Payments you already approved are on hold until you reconnect.</p>
       <button type="button" class="button" data-action="reconnect">Reconnect Google</button></div>`}
     <div class="schedule workspace">
@@ -79,9 +101,10 @@ export async function schedule(root, { me, query, signal, navigate }) {
         <button type="button" class="button new-button" data-action="new" data-key="new">${plus}New payment</button>
         <nav class="small" aria-label="Go to a week"></nav>
         <section class="side-people" aria-labelledby="people-title"><h2 id="people-title">People you pay</h2>
-          <ul>${me.people.map((p) => html`<li><button type="button" data-action="new" data-person="${p.id}" data-key="pay-${p.id}" aria-label="New payment to ${p.name}"><span>${p.name}</span>${plus}</button></li>`)}</ul>
-          <a href="/setup">Add a person</a></section>
+          <ul></ul>
+          <button type="button" class="text-button" data-action="settings" data-kind="people" data-key="people">Add or change people</button></section>
         <dl class="side-money"></dl>
+        <p class="side-account"><span>${me.email}</span> <button type="button" class="text-button" data-action="sign-out">Sign out</button></p>
       </div>
       <div class="window">
         <div class="toolbar">
@@ -109,29 +132,38 @@ export async function schedule(root, { me, query, signal, navigate }) {
 
   const draw = () => {
     const open = data.payments.find((p) => p.id === openId);
-    paint(root.querySelector('.side-money'), money(data));
+    paint(root.querySelector('.side-money'), money(data, me));
+    paint(root.querySelector('.side-people ul'), peopleList(me.people));
     paint(root.querySelector('.small'), smallMonth({ date: small, shown: isWeek ? range : { from: 0, to: 0 } }));
     paint(grid, isWeek
       ? calendar({ start: range.from, payments: data.payments, day, selectedId: open?.id, landedId })
       : html`${month({ date: asked, payments: data.payments, selectedId: open?.id, newDay: draft?.day })}${agenda({ date: asked, payments: data.payments, selectedId: open?.id })}`);
-    workspace.classList.toggle('workspace-open', Boolean(open || draft));
-    side.hidden = !open && !draft;
-    // A half written payment is never drawn again, so nothing typed is lost.
-    if (draft) { if (paint(side, compose({ people: me.people, ...draft }))) preview(); } else paint(side, open ? panel(open, { isSample, noWallet: !me.wallet }) : '');
+    workspace.classList.toggle('workspace-open', Boolean(open || draft || settings));
+    side.hidden = !open && !draft && !settings;
+    if (draft) {
+      // A half written payment is never drawn again, so nothing typed is lost.
+      if (paint(side, compose(draft))) paint(side.querySelector('.who-slot'), who({ people: me.people, person: draft.person }));
+      preview();
+    } else if (settings === 'people') {
+      paint(side, peoplePanel);
+      paint(side.querySelector('.people-saved'), peopleSaved(me.people));
+    } else if (settings === 'limit') paint(side, limitPanel(me));
+    else if (settings === 'wallet') paint(side, walletPanel({ me, ...data }));
+    else paint(side, open ? panel(open, { isSample, walletStep: walletStep({ me, ...data, needed: open.amount }) }) : '');
     paint(root.querySelector('.below'), rejectedEvents(data.rejected) ?? '');
     rejectedLink.hidden = !data.rejected.length;
     rejectedLink.textContent = rejectedTitle(data.rejected);
   };
 
   const preview = () => {
-    const form = side.querySelector('form');
+    const form = side.querySelector('#new-payment');
     if (form) paint(side.querySelector('.written'), written(readForm(form, me.people)));
   };
 
-  const byKey = (key) => [...root.querySelectorAll(`[data-key="${CSS.escape(key ?? '')}"]`)].find((e) => e.offsetParent);
+  const byKey = (key) => [...root.querySelectorAll(`[data-key="${CSS.escape(key ?? '')}"]`)].find((e) => e.getClientRects().length);
   const blockOf = (id) => byKey(`block-${id}`) ?? byKey(`row-${id}`);
-  const opener = () => (draft ? byKey(draft.from) : blockOf(openId));
-  const placePanel = (stay = false) => { if (openId || draft) placeBeside(side, opener(), stay); };
+  const opener = () => (draft ? byKey(draft.from) : settings ? byKey(settings) : blockOf(openId));
+  const placePanel = (stay = false) => { if (openId || draft || settings) placeBeside(side, opener(), stay); };
 
   const refresh = async () => {
     const next = await api.getCalendar(range.from, range.to);
@@ -148,22 +180,25 @@ export async function schedule(root, { me, query, signal, navigate }) {
   };
 
   let scrolledTo = 0;
-  /** Opens a payment, a new one, or nothing. */
-  const show = ({ id = null, writing = null }) => {
+  /** Opens a payment, a new one, one of the settings, or nothing. */
+  const show = ({ id = null, writing = null, kind = null }) => {
     const before = opener();
     const key = before?.dataset.key;
-    if ((id || writing) && !openId && !draft) scrolledTo = window.scrollY;
+    const isOpening = Boolean(id || writing || kind);
+    if (isOpening && !openId && !draft && !settings) scrolledTo = window.scrollY;
     openId = id;
     draft = writing;
+    settings = kind;
+    paint(side, ''); // start clean, even if the same panel opens again
     draw();
-    if (!id && !writing) {
+    if (!isOpening) {
       // On a phone the panel replaces the calendar, so go back to where the calendar was.
       window.scrollTo(0, onPhone() ? scrolledTo : window.scrollY);
       byKey(key)?.focus({ preventScroll: true });
       return;
     }
     placePanel();
-    const first = writing && side.querySelector(writing.person ? '#amount' : 'input');
+    const first = writing && side.querySelector(writing.person ? '#amount' : me.people.length ? '[type=radio]' : '#name');
     (first ?? root.querySelector('#panel-title'))?.focus({ preventScroll: true });
     if (onPhone()) window.scrollTo(0, 0);
     else side.scrollIntoView({ block: 'nearest' });
@@ -175,6 +210,7 @@ export async function schedule(root, { me, query, signal, navigate }) {
     const payment = data.payments.find((p) => p.id === openId);
     const problem = root.querySelector('#panel-problem');
     problem.textContent = '';
+    problem.classList.remove('quiet');
     busy = true;
     try {
       await whileBusy(button, label, () => work(payment));
@@ -183,12 +219,17 @@ export async function schedule(root, { me, query, signal, navigate }) {
       placePanel(true);
       root.querySelector('#panel-title')?.focus({ preventScroll: true });
     } catch (error) {
-      problem.textContent = problemText(error);
+      if (signal.aborted) return;
+      const place = root.querySelector('#panel-problem');
+      place.textContent = problemText(error);
+      place.classList.toggle('quiet', error.code === 'connect_closed'); // closing the wallet is a choice, not a fault
       placePanel(true); // The panel just grew. Keep the reason on screen.
     } finally {
       busy = false;
     }
   };
+
+  const setMe = (next) => { me = next; updateMe(next); };
 
   draw();
   onActions(root, signal, {
@@ -199,6 +240,17 @@ export async function schedule(root, { me, query, signal, navigate }) {
     day: (button) => { day = button.dataset.day; draw(); },
     approve: act(api.approve, 'Check your wallet…'),
     cancel: act(api.cancel, 'Check your wallet…'),
+    connect: act(async () => setMe(await api.connectWallet()), 'Check your wallet…'),
+    fund: act(api.fundWallet, 'Getting test XLM…'),
+    'add-usdc': act(api.addUsdc, 'Check your wallet…'),
+    copy: async (button) => {
+      await navigator.clipboard.writeText(me.wallet);
+      button.textContent = 'Copied';
+      announce('Address copied.');
+    },
+    settings: ({ dataset }) => show({ kind: dataset.kind }),
+    remove: (button) => act(async () => setMe(await api.removePerson(button.dataset.id)), 'Removing…')(button),
+    'sign-out': async () => { await api.signOut(); setMe(null); navigate('/'); },
     reconnect: () => api.signIn(),
     rejected: () => {
       const title = root.querySelector('#rejected-title');
@@ -207,55 +259,91 @@ export async function schedule(root, { me, query, signal, navigate }) {
     },
   });
 
-  const showProblems = (form, problems) => {
-    for (const [name, text] of Object.entries(problems)) {
-      form.querySelector(`#${name}-problem`).textContent = text;
-      for (const input of form.querySelectorAll({ person: '[name=person]', amount: '#amount', when: '#day, #time' }[name])) input.setAttribute('aria-invalid', text ? 'true' : 'false');
-    }
+  const isPassed = (form) => showProblems(form, problemsOf(form));
+  const problemsOf = (form) => {
+    if (form.id === 'new-payment') return readForm(form, me.people).problems;
+    if (form.id === 'person') return personProblems({ name: form.elements.name.value.trim(), address: form.elements.address.value.trim() });
+    return { amount: isAmount(form.elements.amount.value.trim()) ? '' : 'Write an amount above zero.' };
   };
+
+  /** Saves the person if they are new, then writes the event. */
+  const addPayment = async (form) => {
+    const { chosen, isNew, amount, dueAt } = readForm(form, me.people);
+    let personId = chosen.id;
+    if (isNew) {
+      const known = new Set(me.people.map((p) => p.id));
+      setMe(await api.addPerson(chosen));
+      personId = me.people.find((p) => !known.has(p.id)).id;
+      // They are saved now, so if the next part fails the form keeps them chosen.
+      paint(side.querySelector('.who-slot'), who({ people: me.people, person: personId }));
+    }
+    const made = await api.addPayment({ personId, amount, dueAt: dueAt.toISOString() });
+    if (signal.aborted) return;
+    announce(`${made.name}, ${made.amount} USDC is in your calendar.`);
+    const due = new Date(made.dueAt);
+    if (due < range.from || due >= range.to) return navigate(`/calendar?${view}date=${dateKey(due)}&open=${made.id}`);
+    data.payments.push(made);
+    show({ id: made.id });
+    refresh().catch(() => {});
+  };
+
+  const submits = {
+    'new-payment': ['Adding…', addPayment],
+    person: ['Saving…', async (form) => {
+      setMe(await api.addPerson({ name: form.elements.name.value.trim(), address: form.elements.address.value.trim() }));
+      form.reset();
+      draw();
+      placePanel(true);
+      announce('Saved.');
+      form.elements.name.focus();
+    }],
+    limit: ['Saving…', async (form) => {
+      setMe(await api.saveLimit(form.elements.amount.value.trim()));
+      await refresh();
+      show({});
+    }],
+  };
+
   root.addEventListener('input', ({ target }) => {
-    if (!target.form || target.form.id !== 'new-payment') return;
-    if (target.form.querySelector('[aria-invalid="true"]')) showProblems(target.form, readForm(target.form, me.people).problems);
+    if (!target.form) return;
+    if (target.form.querySelector('[aria-invalid="true"]')) isPassed(target.form);
     preview();
+    if (target.name === 'person') placePanel(true);
   }, { signal });
   root.addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.target;
     const button = form.querySelector('.button');
     if (busy || button.getAttribute('aria-disabled') === 'true') return;
-    const wanted = readForm(form, me.people);
-    const problem = form.querySelector('#panel-problem');
-    problem.textContent = '';
-    showProblems(form, wanted.problems);
-    if (!wanted.isReady) {
+    form.querySelector('#panel-problem').textContent = '';
+    if (!isPassed(form)) {
       placePanel(true);
       return form.querySelector('[aria-invalid="true"]').focus();
     }
+    const [label, work] = submits[form.id];
     busy = true;
     try {
-      const made = await whileBusy(button, 'Adding…', () => api.addPayment({ personId: wanted.who.id, amount: wanted.amount, dueAt: wanted.dueAt.toISOString() }));
-      if (signal.aborted) return;
-      announce(`${made.name}, ${made.amount} USDC is in your calendar.`);
-      const due = new Date(made.dueAt);
-      if (due < range.from || due >= range.to) return navigate(`/calendar?${view}date=${dateKey(due)}&open=${made.id}`);
-      data.payments.push(made);
-      show({ id: made.id });
-      refresh().catch(() => {});
+      await whileBusy(button, label, () => work(form));
     } catch (error) {
       if (signal.aborted) return;
-      problem.textContent = problemText(error);
+      const field = FIELD_OF[error.code];
+      const input = field && form.querySelector(`#${field}`);
+      if (input) {
+        showProblems(form, { [field]: problemText(error) });
+        input.focus();
+      } else form.querySelector('#panel-problem').textContent = problemText(error);
       placePanel(true);
     } finally {
       busy = false;
     }
   }, { signal });
 
-  root.addEventListener('keydown', (event) => { if (event.key === 'Escape' && (openId || draft) && !busy) show({}); }, { signal });
+  root.addEventListener('keydown', (event) => { if (event.key === 'Escape' && (openId || draft || settings) && !busy) show({}); }, { signal });
 
   // Pressing the empty calendar puts the panel away, as it does in Google Calendar. In the week it writes a payment at that hour.
   grid.addEventListener('click', (event) => {
     if (busy || event.target.closest('button, a')) return;
-    if (openId || draft) return show({});
+    if (openId || draft || settings) return show({});
     const column = event.target.closest('.day');
     if (!column) return;
     const hour = Number(grid.querySelector('.week-body').dataset.first) + Math.floor((event.clientY - column.getBoundingClientRect().top) / ROW);

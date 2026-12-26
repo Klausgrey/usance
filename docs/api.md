@@ -21,6 +21,8 @@ wording, in `frontend/src/lib/copy.js`.
 |---|---|---|
 | `signed_out` | | No session (status 401) |
 | `low_balance` | `balance`, `needed` | Contract error 10, or the check before approving |
+| `wallet_empty`, `wallet_no_usdc` | 409 | The user's own wallet isn't ready to pay |
+| `friendbot_down` | 502 | Friendbot didn't answer |
 | `past` | | A new payment with a time that has gone |
 | `over_limit` | `left` | Over the weekly limit |
 | `payee_cannot_receive` | | Contract errors 13 and 6 |
@@ -91,13 +93,16 @@ wording, in `frontend/src/lib/copy.js`.
 | `GET /health` | | `{ "ok": true }` |
 | `GET /config` | | `{ "network": "testnet", "google": true, "demo": { "available": true, "asset": "USDC" } }`. If the demo is off: `{ "available": false, "reason": { "code": "demo_low" } }`. `google` is false when there are no Google credentials |
 | `GET /me` | | Me, or 401 |
-| `GET /auth/google?zone=Africa/Lagos` | | Redirects to Google, then back to `/setup`. If it went wrong, `/setup?problem=` with `google_declined`, `google_permission`, `google_failed`, `google_down` or `google_reconnect` |
+| `GET /auth/google?zone=Africa/Lagos` | | Redirects to Google, then back to `/calendar`. If it went wrong, `/calendar?problem=` with `google_declined`, `google_permission`, `google_failed`, `google_down` or `google_reconnect` |
 | `POST /auth/logout` | | 204 |
 | `PUT /me/wallet` | `{ "address" }` | Me |
+| `POST /me/wallet/fund` | | 204. Free test XLM from Friendbot, if the wallet has none |
+| `POST /me/wallet/usdc/prepare` | | `{ "xdr", "networkPassphrase", "address" }`: the transaction that lets the wallet hold USDC |
+| `POST /me/wallet/usdc/submit` | `{ "signedXdr" }` | 204 |
 | `PUT /me/limit` | `{ "amount" }` | Me |
 | `POST /people` | `{ "name", "address" }` | Me |
 | `DELETE /people/:id` | | Me |
-| `GET /calendar?from=&to=` | | `{ "payments": [Payment], "rejected": [Rejected], "balance": "85", "limit": { "weekly": "200", "used": "45" } }`. Up to six weeks. `used` is for this week, `balance` is null with no wallet |
+| `GET /calendar?from=&to=` | | `{ "payments": [Payment], "rejected": [Rejected], "wallet": "ready", "balance": "85", "limit": { "weekly": "200", "used": "45" } }`. Up to six weeks. `used` is for this week, `balance` and `wallet` are null with no wallet. `wallet` is `empty` (no test XLM yet), `no_usdc` (can't hold USDC yet) or `ready` |
 | `POST /payments` | `{ "personId", "amount": "20", "dueAt" }` | 201 and a planned Payment. It writes "Pay Bola 20 USDC" in the Payments calendar in Google. The wallet still has to approve it |
 | `POST /payments/:id/approve/prepare` | | `{ "xdr", "networkPassphrase", "address" }`, where `address` is the wallet that must sign |
 | `POST /payments/:id/approve/submit` | `{ "signedXdr" }` | Payment |

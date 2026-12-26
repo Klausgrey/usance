@@ -5,11 +5,10 @@ import { Problem } from '../problem.js';
 import { contractFor } from '../stellar/contracts.js';
 import { refusalFrom } from '../stellar/errors.js';
 import { PASSPHRASE, Refused, accountExists } from '../stellar/network.js';
-import { Transaction, TransactionBuilder } from '../stellar/sdk.js';
 import { FURTHEST_DUE_MS, tokenBalance } from '../stellar/usance.js';
 import { rejectedBetween } from '../calendar/store.js';
 import { listPeople } from '../users/store.js';
-import { buildSigned, sendSigned } from './signed.js';
+import { buildSigned, readSigned, sendSigned } from './signed.js';
 import { findOwnPayment, paymentsBetween, setPayer, toPublic, usedInWeek } from './store.js';
 
 const LONGEST_VIEW_MS = 43 * 24 * 60 * 60_000; // six weeks of a month, and an hour for a clock change
@@ -60,20 +59,13 @@ export function createWalletPayments({ reader, sync, onChange }) {
     ]);
     if (!exists) throw new Problem('payee_missing', { status: 409 });
     if (payeeBalance === null) throw new Problem('payee_cannot_receive', { status: 409 });
-    if ((balance ?? 0n) < BigInt(row.amount)) {
-      throw new Problem('low_balance', { status: 409, balance: fromUnits(balance ?? 0n), needed: fromUnits(row.amount), asset: row.asset });
+    if (balance === null) throw new Problem(await accountExists(user.wallet) ? 'wallet_no_usdc' : 'wallet_empty', { status: 409 });
+    if (balance < BigInt(row.amount)) {
+      throw new Problem('low_balance', { status: 409, balance: fromUnits(balance), needed: fromUnits(row.amount), asset: row.asset });
     }
   }
 
   const forWallet = (row, transaction) => ({ xdr: transaction.toXDR(), networkPassphrase: PASSPHRASE, address: row.payer_address });
-
-  function readSigned(xdr) {
-    try {
-      const transaction = TransactionBuilder.fromXDR(xdr, PASSPHRASE);
-      if (transaction instanceof Transaction && transaction.signatures.length) return transaction;
-    } catch { /* not a transaction at all */ }
-    throw new Problem('wallet_failed');
-  }
 
   async function submit(action, row, signedXdr) {
     try {
@@ -98,9 +90,11 @@ export function createWalletPayments({ reader, sync, onChange }) {
         user.wallet ? balanceOf('USDC', user.wallet) : null,
         rejectedBetween(user.id, from, to),
       ]);
+      const ready = balance === null ? 'no_usdc' : 'ready';
       return {
         payments: rows.map(toPublic),
         rejected,
+        wallet: user.wallet && (ready === 'ready' || await accountExists(user.wallet) ? ready : 'empty'),
         balance: user.wallet ? fromUnits(balance ?? 0n) : null,
         limit: { weekly: user.weekly_limit && fromUnits(user.weekly_limit), used: fromUnits(used) },
       };

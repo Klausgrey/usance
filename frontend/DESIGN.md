@@ -49,11 +49,8 @@ Follows two heroes from 21st.dev, in our own type, colours and shapes:
 - Agency Hero Section (21st.dev/@shadcnspace/components/hero-01): the button with an arrow that crosses it on
   hover. Theirs is a pill with a circle. Ours is our button with a white block, like a payment in a calendar.
 
-## Setup, payment and test payment
+## Payment and test payment
 Layouts follow real components, in our own font, colours and shapes:
-- Setup: Onboarding Accordion (21st.dev/@ephraimduncan/components/onboarding-04). One step open at a time, so
-  there is one main button. It never shows an example payment, because people took the sample
-  amount for a fixed price. Saving a person leads straight to New payment, with the amount ready to type.
 - Open payment: white, with the state in a small coloured circle. No block of colour behind the title.
 - Test payment: Delivery Progress (21st.dev/@ibrandify/components/delivery-progress). The steps run down the
   payment and the button sits in the step it belongs to.
@@ -62,7 +59,7 @@ Layouts follow real components, in our own font, colours and shapes:
 
 - Main button: solid ink on every page, no border, 44px high, more space at the sides than above. One per view.
 - Second button: white with a thin grey ring that turns dark on hover.
-- Setup button at the top: a main button until setup is finished, then Setup becomes a plain menu link.
+- The button at the top leads to the calendar. On the calendar it becomes a plain menu link.
 - Menu: plain grey text. Hover makes it dark. The current page is dark with a 2px line under it. No boxes.
 - Every one has a pressed state and a visible focus ring.
 
@@ -113,6 +110,9 @@ The sources for the type and spacing rules are in the research report, "Type and
 
 - `/calendar` is where payments are made and followed. Month first, week one press away, a list by day on a phone.
 - The side panel holds one dark button, "New payment", then a small month, the people you pay and the money left.
-- Pressing a day opens the same form with that day filled in. The amount is always typed, never suggested.
+- Pressing a day opens the same form with that day filled in. The amount is always typed, never suggested:
+  people took a sample amount for a fixed price.
+- There is no setup page. A new person is added inside New payment, and the open payment shows the one next thing the
+  wallet needs, with the button that fixes it. People, wallet and limit open from the side panel.
 - In the month a payment shows its icon, name and amount. The state in words is one press away, in the list on a phone, and read out by screen readers.
 - The layout follows a calendar people already know. The colours, icons and words are ours.

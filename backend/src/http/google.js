@@ -51,12 +51,12 @@ export function googleRoutes(api, { tokenBox, google, sync }) {
       const user = await saveGoogleUser({ ...person, timeZone: timeZone(attempt.zone) }, tokenBox);
       google.forget(user.id);
       await startSession(res, user.id);
-      // Not worth failing the sign in for: the week page tries again.
+      // Not worth failing the sign in for: the calendar page tries again.
       await sync.refresh(user, { force: true }).catch((error) => console.error('First calendar read:', error.message));
-      return res.redirect('/setup');
+      return res.redirect('/calendar');
     } catch (error) {
       if (!(error instanceof Problem)) console.error('Google sign in:', error);
-      return res.redirect(`/setup?problem=${error instanceof Problem ? error.code : 'google_failed'}`);
+      return res.redirect(`/calendar?problem=${error instanceof Problem ? error.code : 'google_failed'}`);
     }
   });
 }

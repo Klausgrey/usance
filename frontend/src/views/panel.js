@@ -6,6 +6,8 @@ import { showAmount } from '../lib/money.js';
 import { lookOf, statusLine } from './block.js';
 import { cross } from './icons.js';
 
+export const closeButton = html`<button type="button" class="panel-close" data-action="close" data-key="close" aria-label="Close">${cross}</button>`;
+
 export const money = (p) => `${showAmount(p.amount)} ${p.asset}`;
 
 export function proof(payment, isSample) {
@@ -22,15 +24,13 @@ const cancelButton = (label, look = '') => html`<button type="button" class="but
 export const promise = (p) => `The money can only go to this address, for this amount, from ${time(p.dueAt)} to ${time(p.expiresAt)}. It can only go once.`;
 
 /** The explanation and buttons for each state. */
-function state(payment, { isSample, noWallet }) {
+function state(payment, { isSample, walletStep }) {
   switch (payment.status) {
     case 'planned':
       return html`
         <p>${promise(payment)}</p>
-        ${noWallet
-          ? html`<p><a class="button" href="/setup">Connect a wallet to approve</a></p>`
-          : html`<p><button type="button" class="button" data-action="approve" data-key="approve">Approve ${money(payment)}</button></p>`}
-        ${!noWallet && html`<p class="quiet">Your wallet will ask you to sign. Usance never sees your key.</p>`}`;
+        ${walletStep ? html`<div class="next">${walletStep}</div>` : html`<p><button type="button" class="button" data-action="approve" data-key="approve">Approve ${money(payment)}</button></p>
+          <p class="quiet">Your wallet will ask you to sign. Usance never sees your key.</p>`}`;
     case 'approved':
       if (payment.changed) return html`
         <p><strong>${CHANGED}</strong></p>
@@ -65,9 +65,9 @@ export const details = (payment) => html`<p class="panel-status look-${lookOf(pa
     <div><dt>${payment.name}’s address</dt><dd class="address">${payment.address}</dd></div>
   </dl>`;
 
-/** The open payment on the week page. */
+/** The open payment. `walletStep` is what the wallet still needs before it can approve. */
 export function panel(payment, options = {}) {
-  return html`<button type="button" class="panel-close" data-action="close" data-key="close" aria-label="Close">${cross}</button>
+  return html`${closeButton}
     ${details(payment)}
     ${state(payment, options)}
     <p class="problem" id="panel-problem" role="alert"></p>`;

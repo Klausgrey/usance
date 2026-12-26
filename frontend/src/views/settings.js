@@ -1,0 +1,51 @@
+import { html } from '../lib/html.js';
+import { faucetUrl } from '../lib/links.js';
+import { showAmount, toUnits } from '../lib/money.js';
+import { closeButton } from './panel.js';
+import { personFields } from './person.js';
+
+// The small panels behind the calendar's sidebar: people, wallet and weekly limit.
+
+const title = (text) => html`${closeButton}<h2 id="panel-title" tabindex="-1" data-key="panel-title">${text}</h2>`;
+const problem = html`<p class="problem" id="panel-problem" role="alert"></p>`;
+const button = (action, label, look = '') => html`<p><button type="button" class="button ${look}" data-action="${action}" data-key="${action}">${label}</button></p>`;
+
+export const shortAddress = (address) => `${address.slice(0, 4)}…${address.slice(-4)}`;
+
+/**
+ * The next thing the wallet needs before it can pay, with the button that fixes it. Null when it is ready.
+ * `needed` is the amount of the open payment.
+ */
+export function walletStep({ me, wallet, balance, needed }) {
+  if (!me.wallet) return html`<p>You approve with your own Stellar wallet, such as Varial, set to testnet. Your key never leaves it.</p>
+    ${button('connect', 'Connect a wallet')}`;
+  if (wallet === 'empty') return html`<p>Your wallet is new, so it needs a little test XLM first. That pays Stellar’s fees, and it’s free.</p>
+    ${button('fund', 'Get free test XLM')}`;
+  if (wallet === 'no_usdc') return html`<p>Your wallet can’t hold USDC yet. Add it once, by signing in your wallet. This moves no money.</p>
+    ${button('add-usdc', 'Add USDC to my wallet')}`;
+  if (toUnits(balance) >= toUnits(needed ?? '0.0000001')) return null;
+  return html`<p>${needed ? `You have ${showAmount(balance)} USDC and this needs ${showAmount(needed)}.` : 'Your wallet has no USDC yet.'} Test USDC is free from Circle. Copy your address, then choose Stellar on their page and paste it.</p>
+    ${button('copy', 'Copy my address', 'button-plain')}
+    <p><a class="button" href="${faucetUrl}" target="_blank" rel="noopener" data-key="faucet">Get free test USDC</a></p>
+    <p class="quiet">This page notices when the money arrives.</p>`;
+}
+
+export const walletPanel = (state) => html`${title('Your wallet')}
+  ${state.me.wallet && html`<dl><div><dt>Address</dt><dd class="address">${state.me.wallet}</dd></div></dl>`}
+  ${walletStep(state) ?? html`<p>Ready. Payments come out of this wallet, and only after you approve them in it.</p>`}
+  ${state.me.wallet && button('connect', 'Use a different wallet', 'button-plain')}${problem}`;
+
+export const peoplePanel = html`${title('People you pay')}
+  <div class="people-saved"></div>
+  <form id="person" novalidate>${personFields}<button class="button">Save this person</button>${problem}</form>`;
+
+export const peopleSaved = (people) => people.length > 0 && html`<ul class="people">${people.map((p) => html`<li><strong>${p.name}</strong>
+  <button type="button" class="text-button" data-action="remove" data-id="${p.id}" data-key="remove-${p.id}" aria-label="Remove ${p.name}">Remove</button>
+  <span class="address quiet">${p.address}</span></li>`)}</ul>`;
+
+export const limitPanel = ({ weeklyLimit }) => html`${title('Weekly limit')}
+  <p>We won’t accept approvals that go over this in one week. It catches typing mistakes, like an extra zero.</p>
+  <form id="limit" novalidate><div class="field"><label for="amount">Weekly limit</label>
+      <div class="with-unit"><input id="amount" name="amount" inputmode="decimal" autocomplete="off" maxlength="17" value="${weeklyLimit ?? ''}" aria-describedby="amount-problem"><span>USDC</span></div>
+      <p class="problem" id="amount-problem"></p></div>
+    <button class="button">Save the limit</button>${problem}</form>`;

@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { config } from '../config.js';
+import { fundWallet, prepareUsdc, submitUsdc } from '../payments/ready.js';
 import { toPublic } from '../payments/store.js';
 import { Problem } from '../problem.js';
 import { endSession, requireUser } from '../users/session.js';
@@ -48,6 +49,9 @@ export function createApp({ demo, payments, signIn }) {
   const me = async (req, res) => res.json(await describe(req.user.id));
   api.get('/me', requireUser, me);
   api.put('/me/wallet', requireUser, async (req, res) => { await saveWallet(req.user.id, req.body?.address); await me(req, res); });
+  api.post('/me/wallet/fund', requireUser, async (req, res) => { await fundWallet(req.user); res.status(204).end(); });
+  api.post('/me/wallet/usdc/prepare', requireUser, async (req, res) => res.json(await prepareUsdc(req.user)));
+  api.post('/me/wallet/usdc/submit', requireUser, async (req, res) => { await submitUsdc(req.user, req.body?.signedXdr); res.status(204).end(); });
   api.put('/me/limit', requireUser, async (req, res) => { await saveLimit(req.user.id, req.body?.amount); await me(req, res); });
   api.post('/people', requireUser, async (req, res) => { await addPerson(req.user.id, req.body ?? {}); await me(req, res); });
   api.delete('/people/:id', requireUser, async (req, res) => { await removePerson(req.user.id, req.params.id); await me(req, res); });

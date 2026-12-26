@@ -69,7 +69,7 @@ const page = html`
         <p class="hero-lead"><span>Add “Pay Bola 20 USDC” to Friday at 2pm.</span> <span>Approve it once, and the money goes out around 2pm.</span></p>
         <div class="hero-actions">
           <button type="button" class="button button-go" data-action="demo"><span data-label>Try it with test money</span>${go}</button>
-          <a class="land-own button button-plain" href="/setup">Use my own calendar</a>
+          <a class="land-own button button-plain" href="/calendar">Use my own calendar</a>
         </div>
         <p class="quiet" id="demo-note"></p>
         <p class="problem" id="demo-problem" role="alert"></p>
@@ -106,7 +106,7 @@ const page = html`
       <h2>For people who pay others in USDC on agreed dates</h2>
       <div>
         <p>A client paying a freelancer, say, or a lead paying a small team. The person you pay doesn’t need Usance. They only need a Stellar wallet that can hold USDC.</p>
-        <a class="land-first button" href="/setup">Use my own calendar</a>
+        <a class="land-first button" href="/calendar">Use my own calendar</a>
       </div>
     </section>
   </div>`;
@@ -126,8 +126,7 @@ function fill(root, { config, me }) {
     if (available) button.removeAttribute('aria-describedby');
     else button.setAttribute('aria-describedby', 'demo-note');
   }
-  for (const link of root.querySelectorAll('.land-own, .land-first')) link.setAttribute('href', me ? '/calendar' : '/setup');
-  for (const link of root.querySelectorAll('.land-own, .land-first')) link.textContent = me ? 'Go to your week' : 'Use my own calendar';
+  for (const link of root.querySelectorAll('.land-own, .land-first')) link.textContent = me ? 'Go to your calendar' : 'Use my own calendar';
 }
 
 let latest;

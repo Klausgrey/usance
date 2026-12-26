@@ -95,7 +95,7 @@ export async function getMe() {
 export async function signIn() {
   state.signedIn = true;
   save();
-  window.location.assign('/setup');
+  window.location.assign('/calendar');
 }
 
 export async function signOut() {
@@ -106,8 +106,21 @@ export async function signOut() {
 export async function connectWallet() {
   await wait();
   state.me.wallet = WALLET;
+  state.wallet = 'empty';
   save();
   return copy(state.me);
+}
+
+export async function fundWallet() {
+  await wait(900);
+  state.wallet = 'no_usdc';
+  save();
+}
+
+export async function addUsdc() {
+  await wait(900);
+  state.wallet = 'ready';
+  save();
 }
 
 export async function saveLimit(amount) {
@@ -149,7 +162,8 @@ export async function getCalendar(from, to) {
   return {
     payments: state.payments.filter((p) => inRange(p.dueAt)).map(advance),
     rejected: copy(state.rejected.filter((r) => inRange(r.startsAt))),
-    balance: state.me.wallet && BALANCE,
+    wallet: state.me.wallet && state.wallet,
+    balance: state.me.wallet && (state.wallet === 'ready' ? BALANCE : '0'),
     limit: { weekly: state.me.weeklyLimit, used: usedBetween(monday, addDays(monday, 7)) },
   };
 }

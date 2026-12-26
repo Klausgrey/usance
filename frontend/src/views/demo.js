@@ -70,7 +70,7 @@ function behind(payment) {
     <p>We tried one early to test it. <a href="${REFUSED}" target="_blank" rel="noopener" data-key="refused">See the refused payment on Stellar Expert</a>. It opens in a new tab.</p></section>`;
   if (payment.status === 'paid') return html`<section><h2>Now with your own calendar</h2>
       <p>Connect Google and a Stellar wallet, save the people you pay, and write the next one yourself. It’s still test money.</p>
-      <p><a class="button button-plain" href="/setup" data-key="to-setup">Go to setup</a></p></section>${whyWait}`;
+      <p><a class="button button-plain" href="/calendar" data-key="to-calendar">Use my own calendar</a></p></section>${whyWait}`;
   if (FINAL.includes(payment.status)) return whyWait;
   return html`<section><h2>${payment.status === 'planned' ? 'What approving does' : 'While you wait'}</h2>
     <dl>

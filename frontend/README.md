@@ -23,5 +23,5 @@ Stellar, no Google, no money. A production build never contains the sample data.
 
 The requests and answers are described in [`docs/api.md`](../docs/api.md).
 
-When Express serves `dist/`, it must send `index.html` for `/setup`, `/week` and
+When Express serves `dist/`, it must send `index.html` for `/calendar` and
 `/demo/:id`, because those pages are drawn in the browser.

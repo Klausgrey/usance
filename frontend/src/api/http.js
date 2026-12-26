@@ -45,6 +45,13 @@ export async function connectWallet() {
   return request('PUT', '/me/wallet', { address: await connect() });
 }
 
+/** Friendbot's free test XLM, which pays Stellar's fees. */
+export const fundWallet = () => request('POST', '/me/wallet/fund');
+/** Lets the wallet hold USDC. It moves no money, and the wallet signs it. */
+export async function addUsdc() {
+  const { xdr, networkPassphrase, address } = await request('POST', '/me/wallet/usdc/prepare');
+  return request('POST', '/me/wallet/usdc/submit', { signedXdr: await sign(xdr, { networkPassphrase, address }) });
+}
 export const saveLimit = (amount) => request('PUT', '/me/limit', { amount });
 export const addPerson = (person) => request('POST', '/people', person);
 export const removePerson = (personId) => request('DELETE', `/people/${id(personId)}`);
