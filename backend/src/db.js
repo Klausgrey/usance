@@ -2,9 +2,26 @@ import { readFile, readdir } from 'node:fs/promises';
 import pg from 'pg';
 import { config } from './config.js';
 
-// Opening a connection to a hosted database is slow, so keep idle ones for a few minutes.
-export const pool = new pg.Pool({ connectionString: config.databaseUrl, idleTimeoutMillis: 4 * 60_000 });
+// Opening a connection to a hosted database is slow, so keep idle ones for a few minutes. Networks on the
+// way forget quiet connections, so a small signal every few seconds keeps them known.
+export const pool = new pg.Pool({
+  connectionString: config.databaseUrl, idleTimeoutMillis: 4 * 60_000, keepAlive: true, keepAliveInitialDelayMillis: 10_000,
+});
 pool.on('error', (error) => console.error('Database connection lost:', error.message));
+
+const TRIES = 3;
+const send = pool.query.bind(pool);
+
+/** A read whose connection dropped is asked again. A change isn't, because it may have gone through. */
+pool.query = async (sql, values) => {
+  for (let tried = 1; ; tried += 1) {
+    try {
+      return await send(sql, values);
+    } catch (error) {
+      if (error.code !== 'ECONNRESET' || tried === TRIES || !/^\s*SELECT\b/i.test(sql)) throw error;
+    }
+  }
+};
 
 const FOLDER = new URL('../migrations/', import.meta.url);
 
