@@ -2,32 +2,34 @@ import { CHANGED, shortReason, statusWord } from '../lib/copy.js';
 import { time } from '../lib/dates.js';
 import { html } from '../lib/html.js';
 import { showAmount } from '../lib/money.js';
-import { stamp, tick } from './icons.js';
+import { attention, cross, onItsWay, stamp, tick, waiting } from './icons.js';
 
-/** What the block says about its state. Colour and outline only repeat it. */
-function statusLine(payment) {
+/** The state in words, with an icon. Colour only repeats it. `more` is left out where there is no room. */
+export function statusLine(payment) {
   const word = statusWord[payment.status];
+  const more = (text) => html`<span class="more">${text}</span>`;
   switch (payment.status) {
     case 'planned':
-      return html`<span>${word}</span> <mark>needs your OK</mark>`;
+      return html`${waiting}<span class="words">${more(`${word}, `)}<strong>needs your OK</strong></span>`;
     case 'approved':
       return payment.changed
-        ? html`<span>Changed</span> <mark>needs your OK</mark>`
-        : html`${tick}<span>${word}</span>`;
+        ? html`${attention}<span class="words">${more('Changed, ')}<strong>needs your OK</strong></span>`
+        : html`${tick}<span class="words">${word}</span>`;
     case 'sending':
-      return html`<span>${payment.unsure ? 'Checking' : word}</span>`;
+      return html`${onItsWay}<span class="words">${payment.unsure ? 'Checking' : word}</span>`;
     case 'paid':
-      return html`<span>Paid at ${time(payment.paidAt)}</span>`;
-    case 'not_paid': {
-      const reason = shortReason(payment.reason);
-      return html`<span>${word}${reason && `, ${reason}`}</span>`;
+      return html`${tick}<span class="words">Paid${more(` at ${time(payment.paidAt)}`)}</span>`;
+    case 'not_paid':
+    case 'missed': {
+      const reason = payment.status === 'not_paid' && shortReason(payment.reason);
+      return html`${cross}<span class="words">${word}${reason && more(`, ${reason}`)}</span>`;
     }
     default:
-      return html`<span>${word}</span>`;
+      return html`<span class="words">${word}</span>`;
   }
 }
 
-const look = {
+const looks = {
   planned: 'planned',
   approved: 'approved',
   sending: 'approved',
@@ -37,17 +39,29 @@ const look = {
   cancelled: 'cancelled',
 };
 
-/** One payment on the calendar. `picture` makes it a picture instead of a button. */
-export function block(payment, { selected = false, landed = false, picture = false } = {}) {
-  const classes = `block block-${look[payment.status]}${landed ? ' block-landed' : ''}`;
-  const body = html`
-    ${payment.status === 'paid' && stamp}
-    <span class="block-time">${time(payment.dueAt)}</span>
-    <span class="block-name">${payment.name}</span>
-    <span class="block-amount">${showAmount(payment.amount)} ${payment.asset}</span>
-    <span class="block-status">${statusLine(payment)}</span>`;
-  if (picture) return html`<div class="${classes}">${body}</div>`;
-  return html`<button type="button" class="${classes}" data-action="open" data-id="${payment.id}" data-key="block-${payment.id}"
+/** The colour of a payment. A changed one is yellow again, because it needs a new OK. */
+export const lookOf = (payment) => (payment.changed ? 'planned' : looks[payment.status]);
+
+/** "Pay Bola 20 USDC", the way it was written. A long name is cut short, the amount never is. */
+const title = ({ name, amount, asset }) => html`<span class="block-title"><span class="block-name">Pay ${name}</span> <span class="block-amount">${showAmount(amount)} ${asset}</span></span>`;
+
+// The status each payment last had on screen, so that a change moves once and a redraw doesn't repeat it.
+const lastDrawn = new Map();
+
+function justChanged({ id, status }) {
+  const last = lastDrawn.get(id);
+  if (last?.status !== status) lastDrawn.set(id, { status, at: last ? Date.now() : 0 });
+  return Date.now() - lastDrawn.get(id).at < 1000;
+}
+
+/** One payment on the calendar. */
+export function block(payment, { selected = false, landed = false } = {}) {
+  const changed = justChanged(payment);
+  const motion = (changed && landed && ' block-landed') || (changed && payment.status === 'approved' && ' block-filling');
+  return html`<button type="button" class="block look-${lookOf(payment)}${motion}" data-action="open" data-id="${payment.id}" data-key="block-${payment.id}"
     aria-pressed="${selected ? 'true' : 'false'}" ${payment.changed && html`title="${CHANGED}"`}>
-    ${body}</button>`;
+    ${title(payment)}
+    <span class="block-time">${time(payment.dueAt)}</span>
+    <span class="block-status">${statusLine(payment)}</span>
+    ${payment.status === 'paid' && stamp}</button>`;
 }
