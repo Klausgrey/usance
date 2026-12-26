@@ -41,12 +41,19 @@ and gets them free test money. You should see `Usance is ready on http://localho
 
 ### See a real payment
 
-1. Open <http://localhost:3000> and press **Try it with test money**.
-2. Press **Approve**. The server signs with its own demo wallet, and the payment turns to Approved.
-3. Wait for the countdown, about two minutes. The contract refuses early payments, so there is no "pay now" button.
-4. The payment turns to Paid, with a link to the transaction on Stellar's public test network.
+1. Open <http://localhost:3000> and press **Try it with test money**. You get a full calendar of payments from our
+   own test wallet: paid, approved, planned and not paid. Press any of them to see its links or what went wrong.
+2. In **New payment**, keep the name and amount or write your own (up to 0.5), and press **Add to calendar**.
+3. Press **Approve**. The server signs with its own demo wallet, and the payment is due 20 seconds later.
+4. While you wait, press **Try to pay it early**. The contract refuses, and you get a link to the refused transaction.
+5. The payment turns to Paid, with its public link. In our runs that was about 30 seconds after pressing Approve.
+6. Press **Try to pay it twice**. The contract refuses that too.
 
-A local run pays 0.10 in test XLM, because it's free without a sign up. With `DEMO_ASSET=USDC` it pays in test
+![The demo calendar, with a payment that was refused early, paid, and refused a second time](docs/demo.png)
+
+On a first start the calendar fills up over the first minute or two, because each payment is really approved on Stellar.
+
+A local run pays in test XLM, because it's free without a sign up. With `DEMO_ASSET=USDC` it pays in test
 USDC, but then you have to fill the demo wallet yourself at [Circle's faucet](https://faucet.circle.com).
 
 ### Use your own calendar (optional)
@@ -141,7 +148,11 @@ They couldn't:
 
 - Testnet only. The money has no value, and the server refuses to start on the main network.
 - The contract isn't audited.
-- The demo uses a sample calendar event, our own demo wallet and our own payee. The payment is real, on testnet.
+- The demo calendar isn't a Google calendar. Its payments are made by our server, from our own demo wallet to a second
+  wallet of ours, and the names are made up. The payments, refusals and links are real, on testnet.
+- Some demo payments go wrong on purpose. One asks for more than the wallet holds, so our server doesn't send it.
+  Others are never approved, so they're missed. Neither has a payment transaction.
+- The demo's two "try" buttons send a real transaction that is built so it can only be refused.
 - The week on the first page is an example with made-up people. The three links under it are real.
 - The weekly limit is checked by our server, not by the contract.
 - Deleting a calendar event only stops our server. To cancel for good, press Cancel and sign.

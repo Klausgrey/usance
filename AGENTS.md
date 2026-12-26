@@ -21,7 +21,9 @@ Check it: `curl localhost:3000/api/health` answers `{"ok":true}`. Then see a rea
 ```bash
 curl -X POST localhost:3000/api/demo                 # note the id
 curl -X POST localhost:3000/api/demo/<id>/approve    # status: approved
-curl localhost:3000/api/demo/<id>                    # after two minutes: paid, with a hash
+curl -X POST localhost:3000/api/demo/<id>/early      # optional, right away: the contract refuses, tries.early is the hash
+curl localhost:3000/api/demo/<id>                    # after about 30 seconds: paid, with a hash
+curl -X POST localhost:3000/api/demo/<id>/again      # refused again, tries.again is the hash
 ```
 
 Pages only, with sample data and no server: `cd frontend && npm install && npm run dev`.

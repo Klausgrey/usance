@@ -38,6 +38,8 @@ wording, in `frontend/src/lib/copy.js`.
 | `duplicate_name` | | That name is already saved |
 | `google_down`, `google_reconnect` | | Google didn't answer, or the user must sign in again |
 | `demo_low`, `demo_daily_cap`, `rate_limited` | | The demo can't start |
+| `demo_amount` | | More than a visitor may pay, or not an amount |
+| `too_late_to_try` | | The early try landed after the payment was due |
 | `not_found` | | No such payment |
 
 ## Shapes
@@ -109,9 +111,15 @@ wording, in `frontend/src/lib/copy.js`.
 | `POST /payments/:id/approve/submit` | `{ "signedXdr" }` | Payment |
 | `POST /payments/:id/cancel/prepare` | | `{ "xdr", "networkPassphrase", "address" }`, where `address` is the wallet that must sign |
 | `POST /payments/:id/cancel/submit` | `{ "signedXdr" }` | Payment |
-| `POST /demo` | | Payment, due in 2 minutes |
-| `GET /demo/:id` | | Payment |
-| `POST /demo/:id/approve` | | Payment |
+| `POST /demo` | `{ "name", "amount" }`, both optional, amount up to 0.5 | Demo payment |
+| `GET /demo/calendar?from&to&id` | | `{ "payment", "payments", "balance", "promised" }`. `id` adds the visitor's own payment |
+| `GET /demo/:id` | | Demo payment |
+| `POST /demo/:id/approve` | | Demo payment, due 20 seconds from now |
+| `POST /demo/:id/early` | | Demo payment, with `tries.early`, the hash of the refused try |
+| `POST /demo/:id/again` | | Demo payment, with `tries.again`. Only once it's paid |
+
+A demo payment is a payment with three more fields: `tries` (`{ "early", "again" }`, hashes or null), `example` (true for
+the ones we made) and `approvalHash`. Examples can't be approved or tried.
 
 `GET /calendar` also reads the calendar when the last read is a minute old. Both approve requests check the event first.
 

@@ -105,7 +105,12 @@
           "name": "1. Start a demo payment",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/demo",
               "host": [
@@ -116,7 +121,11 @@
                 "demo"
               ]
             },
-            "description": "Makes a sample payment to Bola, due in two minutes. Saves its id for the next requests."
+            "description": "Makes a payment from the demo wallet. Name and amount are optional, and the amount can be up to 0.5. Saves its id for the next requests.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bola\",\n  \"amount\": \"0.10\"\n}"
+            }
           },
           "event": [
             {
@@ -148,11 +157,31 @@
                 "approve"
               ]
             },
-            "description": "Signs with the demo wallet and waits for the network. The answer has status approved. Sending it twice changes nothing."
+            "description": "Signs with the demo wallet and waits for the network. The answer has status approved, and it's due 20 seconds later. Sending it twice changes nothing."
           }
         },
         {
-          "name": "3. See how it's going",
+          "name": "3. Try to pay it early",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo/{{demoId}}/early",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "{{demoId}}",
+                "early"
+              ]
+            },
+            "description": "Send this right after approving. The contract refuses, and tries.early is the public transaction."
+          }
+        },
+        {
+          "name": "4. See how it's going",
           "request": {
             "method": "GET",
             "header": [],
@@ -168,6 +197,59 @@
               ]
             },
             "description": "Send this again after the due time. Status goes approved, sending, paid. Once paid, hash is the public transaction."
+          }
+        },
+        {
+          "name": "5. Try to pay it twice",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo/{{demoId}}/again",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "{{demoId}}",
+                "again"
+              ]
+            },
+            "description": "Send this once it's paid. The contract refuses, and tries.again is the public transaction."
+          }
+        },
+        {
+          "name": "6. The demo calendar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo/calendar?from=2026-12-01T00:00:00.000Z&to=2027-01-31T00:00:00.000Z&id={{demoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "calendar"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01T00:00:00.000Z"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-31T00:00:00.000Z"
+                },
+                {
+                  "key": "id",
+                  "value": "{{demoId}}"
+                }
+              ]
+            },
+            "description": "Every payment in the demo calendar, with yours. Change the dates to see others."
           }
         }
       ]
