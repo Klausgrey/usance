@@ -1,0 +1,99 @@
+# API used by the front end
+
+Status: this is what the front end already calls. The server is not built yet.
+
+All paths start with `/api`. Bodies are JSON. The session is a secure, httpOnly
+cookie. Amounts are strings, such as `"20"` or `"0.1"`. Dates are ISO strings in UTC.
+
+## Errors
+
+Any failure answers with a 4xx or 5xx status and a code. The front end owns the
+wording, in `frontend/src/lib/copy.js`.
+
+```json
+{ "error": { "code": "low_balance", "balance": "12", "needed": "20" } }
+```
+
+| Code | Extra fields | When |
+|---|---|---|
+| `signed_out` | | No session (status 401) |
+| `low_balance` | `balance`, `needed` | Contract error 10, or the check before approving |
+| `over_limit` | `left` | Over the weekly limit |
+| `payee_cannot_receive` | | Contract errors 13 and 6 |
+| `payee_missing` | | The payee's account doesn't exist |
+| `too_early`, `used`, `window_closed` | | Contract errors 102, 101, 103 |
+| `event_changed` | | The event changed between showing it and approving it |
+| `unknown_result` | | Sent, but the result isn't known yet |
+| `duplicate_name` | | That name is already saved |
+| `demo_low`, `demo_daily_cap`, `rate_limited` | | The demo can't start |
+| `not_found` | | No such payment |
+
+## Shapes
+
+**Payment**
+
+```json
+{
+  "id": "p_1",
+  "source": "calendar",
+  "name": "Bola",
+  "address": "G...",
+  "amount": "20",
+  "asset": "USDC",
+  "dueAt": "2027-01-01T13:00:00.000Z",
+  "expiresAt": "2027-01-01T15:00:00.000Z",
+  "status": "planned",
+  "changed": false,
+  "unsure": false,
+  "reason": null,
+  "paidAt": null,
+  "hash": null
+}
+```
+
+- `status`: `planned`, `approved`, `sending`, `paid`, `not_paid`, `missed` or `cancelled`.
+- `changed`: an approved event was edited, so the old payment must be cancelled.
+- `unsure`: true while `sending` and the result is unknown.
+- `reason`: set for `not_paid` and `missed`, as `{ "code": "...", ... }`. Codes: `low_balance`
+  (with `balance`, `needed`, `asset`), `payee_cannot_receive` (13, 6), `permission` (9),
+  `frozen` (11), `used` (101), `window_closed` (103), `not_approved`.
+- `hash`: the 64 character hash of the `execute` transaction. The page links to it only after `paid`.
+
+**Me**
+
+```json
+{
+  "email": "you@example.com",
+  "google": "ok",
+  "wallet": null,
+  "weeklyLimit": "200",
+  "people": [{ "id": "1", "name": "Bola", "address": "G..." }]
+}
+```
+
+`google` is `ok` or `reconnect`. `wallet` and `weeklyLimit` can be null.
+
+## Requests
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET /config` | | `{ "network": "testnet", "google": true, "demo": { "available": true, "asset": "USDC" } }`. If the demo is off: `{ "available": false, "reason": { "code": "demo_low" } }`. `google` is false when there are no Google credentials |
+| `GET /me` | | Me, or 401 |
+| `GET /auth/google` | | Redirects to Google, then back to `/setup` |
+| `POST /auth/logout` | | 204 |
+| `PUT /me/wallet` | `{ "address" }` | Me |
+| `PUT /me/limit` | `{ "amount" }` | Me |
+| `POST /people` | `{ "name", "address" }` | Me |
+| `DELETE /people/:id` | | Me |
+| `GET /week?start=` | | `{ "payments": [Payment], "rejected": [Rejected], "balance": "85", "limit": { "weekly": "200", "used": "45" } }`. `start` is Monday 00:00 in the visitor's time zone, `balance` is null with no wallet |
+| `POST /payments/:id/approve/prepare` | | `{ "xdr", "networkPassphrase" }` |
+| `POST /payments/:id/approve/submit` | `{ "signedXdr" }` | Payment |
+| `POST /payments/:id/cancel/prepare` | | `{ "xdr", "networkPassphrase" }` |
+| `POST /payments/:id/cancel/submit` | `{ "signedXdr" }` | Payment |
+| `POST /demo` | | Payment, due in 2 minutes |
+| `GET /demo/:id` | | Payment |
+| `POST /demo/:id/approve` | | Payment |
+
+**Rejected** is a calendar event that can't be paid:
+`{ "id", "title", "startsAt", "reason": { "code" } }`. Codes: `title`, `unknown_person`
+(with `name`), `guests`, `all_day`, `repeats`, `not_yours`, `past`.

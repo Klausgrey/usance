@@ -1,0 +1,196 @@
+// SAMPLE DATA. Nothing here touches Stellar or Google and no money moves.
+// It answers in the same shape as http.js so the screens can be built and checked
+// without a server. It is left out of the production build.
+import { HOUR, MINUTE, addDays } from '../lib/dates.js';
+import { fromUnits, remaining, toUnits } from '../lib/money.js';
+import { Problem } from './problem.js';
+
+const PEOPLE = [
+  { id: 'bola', name: 'Bola', address: 'GABI5LGHLR52I6BUVQPOYKEEW4E4ZVF6YIK2LN6PSMORNC775HDMELJO' },
+  { id: 'ada', name: 'Ada', address: 'GDW3U3TOMKTYAJQYLMFOU2YLIJMPT45YBRA2YKXY7P3JE5KNY5UGDVAF' },
+  { id: 'chidi', name: 'Chidi', address: 'GCHK46VHVPKKGKH6ONSOWXQYH5ISL7L7YRKW3OCXLAKFHDS5THB2AEEE' },
+  { id: 'tunde', name: 'Tunde', address: 'GDFMVNGZJNZ6JDJW74LQKERLDREPRQ3VZTZJ4J26KSSJCIOOIJQXHQKU' },
+];
+const WALLET = 'GCP3ENLIU27CF6MKK7VJMZ7IGLPCGTWT63N2X352O3QBCNHFOZNUO2KX';
+const BALANCE = '85';
+const STORE = 'usance-sample';
+const DEMO_DELAY = 2 * MINUTE;
+
+const wait = (ms = 350) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const copy = (value) => structuredClone(value);
+const newId = () => Math.random().toString(36).slice(2, 10);
+
+/** Today plus some days, at a fixed hour. */
+function at(days, hour, minute = 0) {
+  const date = addDays(new Date(), days);
+  date.setHours(hour, minute, 0, 0);
+  return date;
+}
+
+function payment(name, amount, dueAt, status, extra = {}) {
+  const person = PEOPLE.find((p) => p.name === name);
+  return {
+    id: newId(), source: 'calendar', name, address: person.address, amount, asset: 'USDC',
+    dueAt: dueAt.toISOString(), expiresAt: new Date(dueAt.getTime() + 2 * HOUR).toISOString(),
+    status, reason: null, changed: false, unsure: false, paidAt: null, hash: null, ...extra,
+  };
+}
+
+function firstState() {
+  return {
+    signedIn: false,
+    me: { email: 'you@example.com', google: 'ok', wallet: null, weeklyLimit: null, people: [] },
+    payments: [
+      payment('Ada', '45', at(-4, 11), 'paid', { paidAt: at(-4, 11).toISOString() }),
+      payment('Tunde', '120', at(-3, 15), 'not_paid', { reason: { code: 'low_balance', balance: '85', needed: '120', asset: 'USDC' } }),
+      payment('Chidi', '15', at(-2, 9, 30), 'missed', { reason: { code: 'not_approved' } }),
+      payment('Ada', '10', at(-1, 13), 'cancelled'),
+      payment('Chidi', '7.5', at(0, 9), 'sending', { unsure: true }),
+      payment('Tunde', '30', at(1, 10), 'approved'),
+      payment('Bola', '20', at(1, 14), 'planned'),
+      payment('Ada', '25', at(3, 12), 'approved', { changed: true }),
+      payment('Chidi', '15', at(4, 16), 'planned'),
+    ],
+    rejected: [
+      { id: 'r1', title: 'Pay Bola twenty USDC', startsAt: at(1, 17).toISOString(), reason: { code: 'title' } },
+      { id: 'r2', title: 'Pay Kemi 12 USDC', startsAt: at(2, 11).toISOString(), reason: { code: 'unknown_person', name: 'Kemi' } },
+    ],
+    demos: [],
+  };
+}
+
+const state = JSON.parse(sessionStorage.getItem(STORE)) ?? firstState();
+const save = () => sessionStorage.setItem(STORE, JSON.stringify(state));
+
+function find(list, wanted) {
+  const found = list.find((item) => item.id === wanted);
+  if (!found) throw new Problem('not_found');
+  return found;
+}
+
+/** Plays the part of the payment loop: due and approved, then sending, then paid. */
+function advance(item) {
+  const start = Math.max(new Date(item.dueAt), item.approvedAt ?? 0);
+  const since = Date.now() - start;
+  if (item.status === 'planned' && Date.now() > new Date(item.expiresAt)) {
+    Object.assign(item, { status: 'missed', reason: { code: 'not_approved' } });
+  }
+  if (item.status === 'approved' && !item.changed && since > 3000) item.status = 'sending';
+  if (item.status === 'sending' && !item.unsure && since > 9000) {
+    Object.assign(item, { status: 'paid', paidAt: new Date(start + 9000).toISOString() });
+  }
+  save();
+  return copy(item);
+}
+
+export async function getConfig() {
+  return { network: 'testnet', google: true, demo: { available: true, asset: 'USDC' } };
+}
+
+export async function getMe() {
+  await wait(80);
+  return state.signedIn ? copy(state.me) : null;
+}
+
+export async function signIn() {
+  state.signedIn = true;
+  save();
+  window.location.assign('/setup');
+}
+
+export async function signOut() {
+  state.signedIn = false;
+  save();
+}
+
+export async function connectWallet() {
+  await wait();
+  state.me.wallet = WALLET;
+  save();
+  return copy(state.me);
+}
+
+export async function saveLimit(amount) {
+  await wait();
+  state.me.weeklyLimit = amount;
+  save();
+  return copy(state.me);
+}
+
+export async function addPerson({ name, address }) {
+  await wait();
+  if (state.me.people.some((p) => p.name.toLowerCase() === name.toLowerCase())) throw new Problem('duplicate_name');
+  state.me.people.push({ id: newId(), name, address });
+  save();
+  return copy(state.me);
+}
+
+export async function removePerson(personId) {
+  await wait();
+  state.me.people = state.me.people.filter((p) => p.id !== personId);
+  save();
+  return copy(state.me);
+}
+
+const COUNTED = ['approved', 'sending', 'paid'];
+
+function usedBetween(start, end) {
+  const units = state.payments
+    .filter((p) => COUNTED.includes(p.status) && new Date(p.dueAt) >= start && new Date(p.dueAt) < end)
+    .reduce((sum, p) => sum + toUnits(p.amount), 0n);
+  return fromUnits(units);
+}
+
+export async function getWeek(start) {
+  await wait(120);
+  const end = addDays(start, 7);
+  const inWeek = (date) => new Date(date) >= start && new Date(date) < end;
+  return {
+    payments: state.payments.filter((p) => inWeek(p.dueAt)).map(advance),
+    rejected: copy(state.rejected.filter((r) => inWeek(r.startsAt))),
+    balance: BALANCE,
+    limit: { weekly: state.me.weeklyLimit, used: usedBetween(start, end) },
+  };
+}
+
+export async function approve({ id }) {
+  await wait(900);
+  const item = find(state.payments, id);
+  if (toUnits(item.amount) > toUnits(BALANCE)) throw new Problem('low_balance', { balance: BALANCE, needed: item.amount });
+  if (state.me.weeklyLimit) {
+    const day = new Date(item.dueAt);
+    const monday = addDays(new Date(day.getFullYear(), day.getMonth(), day.getDate()), -((day.getDay() + 6) % 7));
+    const left = remaining(state.me.weeklyLimit, usedBetween(monday, addDays(monday, 7)));
+    if (toUnits(item.amount) > toUnits(left)) throw new Problem('over_limit', { left });
+  }
+  Object.assign(item, { status: 'approved', approvedAt: Date.now() });
+  return advance(item);
+}
+
+export async function cancel({ id }) {
+  await wait(900);
+  const item = find(state.payments, id);
+  Object.assign(item, item.changed ? { status: 'planned', changed: false } : { status: 'cancelled' });
+  save();
+  return copy(item);
+}
+
+export async function startDemo() {
+  await wait();
+  const item = payment('Bola', '0.10', new Date(Date.now() + DEMO_DELAY), 'planned');
+  state.demos.push(item);
+  save();
+  return copy(item);
+}
+
+export async function getDemo(demoId) {
+  await wait(80);
+  return advance(find(state.demos, demoId));
+}
+
+export async function approveDemo(demoId) {
+  await wait(900);
+  const item = find(state.demos, demoId);
+  Object.assign(item, { status: 'approved', approvedAt: Date.now() });
+  return advance(item);
+}

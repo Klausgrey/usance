@@ -1,0 +1,63 @@
+// The real server. docs/api.md lists every request and answer used here.
+import { Problem } from './problem.js';
+import { connect, sign } from './wallet.js';
+
+async function request(method, path, body) {
+  let response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      credentials: 'same-origin',
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Problem('offline');
+  }
+  if (response.status === 204) return null;
+  const data = await response.json().catch(() => null);
+  if (response.ok && data) return data;
+  const { code, ...details } = data?.error ?? {};
+  throw new Problem(code ?? (response.status === 401 ? 'signed_out' : 'server'), details);
+}
+
+const id = encodeURIComponent;
+
+export const getConfig = () => request('GET', '/config');
+
+/** The signed in user, or null. */
+export async function getMe() {
+  try {
+    return await request('GET', '/me');
+  } catch (problem) {
+    if (problem.code === 'signed_out') return null;
+    throw problem;
+  }
+}
+
+export const signIn = () => { window.location.assign('/api/auth/google'); };
+export const signOut = () => request('POST', '/auth/logout');
+
+export async function connectWallet() {
+  return request('PUT', '/me/wallet', { address: await connect() });
+}
+
+export const saveLimit = (amount) => request('PUT', '/me/limit', { amount });
+export const addPerson = (person) => request('POST', '/people', person);
+export const removePerson = (personId) => request('DELETE', `/people/${id(personId)}`);
+export const getWeek = (start) => request('GET', `/week?start=${id(start.toISOString())}`);
+
+/** The server builds the transaction, the wallet signs it here, the server checks and sends it. */
+async function signed(paymentId, action, address) {
+  const path = `/payments/${id(paymentId)}/${action}`;
+  const { xdr, networkPassphrase } = await request('POST', `${path}/prepare`);
+  const signedXdr = await sign(xdr, { networkPassphrase, address });
+  return request('POST', `${path}/submit`, { signedXdr });
+}
+
+export const approve = (payment, address) => signed(payment.id, 'approve', address);
+export const cancel = (payment, address) => signed(payment.id, 'cancel', address);
+
+export const startDemo = () => request('POST', '/demo');
+export const getDemo = (demoId) => request('GET', `/demo/${id(demoId)}`);
+export const approveDemo = (demoId) => request('POST', `/demo/${id(demoId)}/approve`);
