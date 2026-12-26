@@ -74,6 +74,7 @@ setInterval(() => {
 }, 1000);
 
 notice(document.querySelector('#notice'), isSample);
+header(top, { me, path: window.location.pathname });
 [config, me] = await Promise.all([
   api.getConfig().catch(({ code }) => ({ google: false, demo: { available: false, reason: { code } } })),
   api.getMe().catch(() => null),
