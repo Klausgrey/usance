@@ -169,8 +169,8 @@ When Usance can't pay an event, the page tells you why.
 - If your balance is too low when a payment is due, our server doesn't try it again. The payment stays in the contract
   until its two hours end, and if you add money in that time, anyone could still trigger it.
 - Usance reads your calendar once a minute while your calendar page is open, and again just before each payment.
-- We've approved, paid and cancelled on testnet with a throwaway wallet, but not yet by hand with a wallet app such as
-  Varial.
+- We've made a real payment by hand, from a Google calendar and a browser wallet on testnet. Cancelling has only been
+  tested with a throwaway wallet that a script controls.
 - `npm run dev` in `frontend/` shows sample data, and says so at the top of every page.
 
 ## Where things are
