@@ -6,11 +6,16 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "keys": "node --env-file-if-exists=.env ../scripts/keys.js",
-    "deploy:contract": "node ../scripts/deploy.js",
-    "prove:contract": "node --env-file-if-exists=.env ../scripts/prove.js"
+    "deploy:contract": "node --env-file-if-exists=.env ../scripts/deploy.js",
+    "prove:contract": "node --env-file-if-exists=.env ../scripts/prove.js",
+    "build:pages": "npm --prefix ../frontend ci && npm --prefix ../frontend run build"
   },
   "dependencies": {
-    "@stellar/stellar-sdk": "17.5.0"
+    "@stellar/stellar-sdk": "17.5.0",
+    "express": "5.3.0",
+    "pg": "8.23.1"
   }
 }
