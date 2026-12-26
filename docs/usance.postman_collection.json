@@ -219,6 +219,34 @@
       "description": "Sign in with Google in the browser first. Then copy the value of the usance_session cookie (browser developer tools, Application, Cookies) into the session variable of this collection. Treat it like a password.",
       "item": [
         {
+          "name": "Google's sign in address",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/google?zone=Africa/Lagos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "google"
+              ],
+              "query": [
+                {
+                  "key": "zone",
+                  "value": "Africa/Lagos"
+                }
+              ]
+            },
+            "description": "Answers 302 and points to Google. Sign in from a browser, not from Postman. It's 404 when the server has no Google credentials."
+          }
+        },
+        {
           "name": "Me",
           "request": {
             "method": "GET",
@@ -322,6 +350,40 @@
               ]
             },
             "description": "The transaction that lets your wallet hold USDC. Your wallet signs it. It moves no money."
+          }
+        },
+        {
+          "name": "Send the signed USDC permission",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/wallet/usdc/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "wallet",
+                "usdc",
+                "submit"
+              ]
+            },
+            "description": "Lets your wallet hold USDC. Postman can't sign, so put in what your wallet gave back after signing the xdr from the request above. Anything else is refused.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"signedXdr\": \"\"\n}"
+            }
           }
         },
         {
@@ -535,6 +597,40 @@
           }
         },
         {
+          "name": "Send the signed approval",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/{{paymentId}}/approve/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "{{paymentId}}",
+                "approve",
+                "submit"
+              ]
+            },
+            "description": "Approves the payment on Stellar. Postman can't sign, so put in what your wallet gave back after signing the xdr from the request above. Anything else is refused.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"signedXdr\": \"\"\n}"
+            }
+          }
+        },
+        {
           "name": "Prepare a cancel",
           "request": {
             "method": "POST",
@@ -558,6 +654,40 @@
               ]
             },
             "description": "Only for an approved payment."
+          }
+        },
+        {
+          "name": "Send the signed cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "usance_session={{session}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/{{paymentId}}/cancel/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "{{paymentId}}",
+                "cancel",
+                "submit"
+              ]
+            },
+            "description": "Cancels the payment on Stellar. Postman can't sign, so put in what your wallet gave back after signing the xdr from the request above. Anything else is refused.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"signedXdr\": \"\"\n}"
+            }
           }
         },
         {

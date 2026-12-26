@@ -21,8 +21,8 @@ wording, in `frontend/src/lib/copy.js`.
 |---|---|---|
 | `signed_out` | | No session (status 401) |
 | `low_balance` | `balance`, `needed` | Contract error 10, or the check before approving |
-| `wallet_empty`, `wallet_no_usdc` | 409 | The user's own wallet isn't ready to pay |
-| `friendbot_down` | 502 | Friendbot didn't answer |
+| `wallet_empty`, `wallet_no_usdc` | | The user's own wallet isn't ready to pay |
+| `friendbot_down` | | Friendbot didn't answer |
 | `past` | | A new payment with a time that has gone |
 | `over_limit` | `left` | Over the weekly limit |
 | `payee_cannot_receive` | | Contract errors 13 and 6 |
