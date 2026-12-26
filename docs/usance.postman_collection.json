@@ -1,0 +1,194 @@
+{
+  "info": {
+    "name": "Usance API",
+    "description": "Start the backend, then run the Judge demo folder from top to bottom. The demo id is remembered for you. The payment goes out two minutes after step 1.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "demoId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Status",
+      "item": [
+        {
+          "name": "Is it running?",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "description": "Answers { ok: true }."
+          }
+        },
+        {
+          "name": "Settings for the page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config"
+              ]
+            },
+            "description": "Which token the demo uses, and whether the demo is open."
+          }
+        },
+        {
+          "name": "Who am I?",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "401 signed_out until Google sign in is built."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Judge demo",
+      "item": [
+        {
+          "name": "1. Start a demo payment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo"
+              ]
+            },
+            "description": "Makes a sample payment to Bola, due in two minutes. Saves its id for the next requests."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { id } = pm.response.json();",
+                  "if (id) pm.collectionVariables.set('demoId', id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Approve it",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo/{{demoId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "{{demoId}}",
+                "approve"
+              ]
+            },
+            "description": "Signs with the demo wallet and waits for the network. The answer has status approved. Sending it twice changes nothing."
+          }
+        },
+        {
+          "name": "3. See how it's going",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo/{{demoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "{{demoId}}"
+              ]
+            },
+            "description": "Send this again after the due time. Status goes approved, sending, paid. Once paid, hash is the public transaction."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Expected errors",
+      "item": [
+        {
+          "name": "Unknown payment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            },
+            "description": "404 not_found."
+          }
+        },
+        {
+          "name": "Unknown path",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/nothing-here",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "nothing-here"
+              ]
+            },
+            "description": "404 not_found."
+          }
+        }
+      ]
+    }
+  ]
+}

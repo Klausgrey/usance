@@ -1,6 +1,9 @@
 # API used by the front end
 
-Status: this is what the front end already calls. The server is not built yet.
+Status: `/config`, `/health` and the three `/demo` requests work. Everything about signed in users
+is what the front end already calls, but the server doesn't have it yet, so `/me` always answers 401.
+
+To try the requests, import [`usance.postman_collection.json`](usance.postman_collection.json) into Postman.
 
 All paths start with `/api`. Bodies are JSON. The session is a secure, httpOnly
 cookie. Amounts are strings, such as `"20"` or `"0.1"`. Dates are ISO strings in UTC.
@@ -51,6 +54,7 @@ wording, in `frontend/src/lib/copy.js`.
 }
 ```
 
+- `source`: `calendar`, `sheet` or `demo`.
 - `status`: `planned`, `approved`, `sending`, `paid`, `not_paid`, `missed` or `cancelled`.
 - `changed`: an approved event was edited, so the old payment must be cancelled.
 - `unsure`: true while `sending` and the result is unknown.
@@ -77,6 +81,7 @@ wording, in `frontend/src/lib/copy.js`.
 
 | Request | Body | Answer |
 |---|---|---|
+| `GET /health` | | `{ "ok": true }` |
 | `GET /config` | | `{ "network": "testnet", "google": true, "demo": { "available": true, "asset": "USDC" } }`. If the demo is off: `{ "available": false, "reason": { "code": "demo_low" } }`. `google` is false when there are no Google credentials |
 | `GET /me` | | Me, or 401 |
 | `GET /auth/google` | | Redirects to Google, then back to `/setup` |
